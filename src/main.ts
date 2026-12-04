@@ -36,7 +36,24 @@ async function submitBooking(e:Event){ e.preventDefault(); const form=e.currentT
  if(!supabase){feedback.textContent='Sistema ainda não configurado. Entre em contato pelo WhatsApp para solicitar sua viagem.';feedback.className='feedback error';return;}
  const {data:protocol,error}=await supabase.rpc('create_booking',{p_passenger_name:String(data.passenger_name),p_phone:String(data.phone),p_service_type:String(data.service_type),p_origin:String(data.origin),p_destination:String(data.destination),p_travel_date:String(data.travel_date),p_travel_time:String(data.travel_time),p_passengers:Number(data.passengers),p_bags:String(data.bags),p_notes:String(data.notes||'')});
  if(error){feedback.textContent='Não foi possível registrar agora. Tente novamente ou fale pelo WhatsApp.';feedback.className='feedback error';return;}
- feedback.innerHTML=`Solicitação registrada! Seu protocolo é <strong>${esc(protocol)}</strong>. Guarde esse número e consulte o andamento usando também seu WhatsApp.`;feedback.className='feedback success';form.reset();
+ feedback.innerHTML=`Solicitação registrada! Seu protocolo é <strong>${esc(protocol)}</strong>. Guarde esse número e consulte o andamento usando também seu WhatsApp.`;
+feedback.className='feedback success';
+
+const mensagem = `Olá! Acabei de solicitar uma viagem pelo site da NI Transportes.
+
+Protocolo: ${protocol}
+Nome: ${data.passenger_name}
+Origem: ${data.origin}
+Destino: ${data.destination}
+Data: ${data.travel_date}
+Horário: ${data.travel_time}
+
+Gostaria de confirmar o recebimento da minha solicitação.`;
+
+const linkWhatsApp = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensagem)}`;
+
+form.reset();
+window.open(linkWhatsApp, '_blank');
 }
 async function lookupBooking(e:Event){e.preventDefault();const form=e.currentTarget as HTMLFormElement;const d=Object.fromEntries(new FormData(form).entries());const out=app.querySelector<HTMLElement>('#lookup-result')!;
  if(!supabase){out.textContent='Consulta online ainda não configurada. Fale pelo WhatsApp.';out.className='feedback error full';return;}
