@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Ni Transportes | Viagens & Eventos</title>
+<style>
+:root{--bg:#0b0b0c;--panel:#151516;--gold:#d5b36a;--gold2:#f0d99d;--muted:#a8a8aa;--white:#f7f5ef;--line:#34312a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,Arial,sans-serif;line-height:1.5}
+a{color:inherit;text-decoration:none}.wrap{width:min(1100px,92%);margin:auto}
+header{position:sticky;top:0;z-index:5;background:#0b0b0cf2;border-bottom:1px solid #292929;backdrop-filter:blur(12px)}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:900;letter-spacing:2px;color:var(--gold);font-size:20px}.brand small{display:block;color:#eee;font-size:9px;letter-spacing:3px;font-weight:500}.navlinks{display:flex;gap:22px;color:#ddd;font-size:13px}.navlinks a:hover{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--gold);background:var(--gold);color:#15120b;padding:12px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer}.btn:hover{background:var(--gold2)}.btn.outline{background:transparent;color:var(--gold)}.btn.dark{background:#242424;color:#fff;border-color:#444}
+.hero{padding:76px 0 58px;background:radial-gradient(ellipse at 80% 35%,#55452655,transparent 42%),linear-gradient(135deg,#111 0%,#080808 70%)}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:3px;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.04;margin:15px 0}.hero h1 span{color:var(--gold)}.hero p{color:#c2c0bb;max-width:490px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}.carbox{min-height:260px;display:flex;align-items:center;justify-content:center;position:relative}.carbox:before{content:"";position:absolute;width:85%;height:60%;background:#c49d4a22;filter:blur(45px);border-radius:50%}.carbox img{display:block;width:100%;max-width:600px;height:auto;position:relative;filter:drop-shadow(0 24px 18px #0009);border-radius:14px}
+.trust{border-top:1px solid #302a1e;border-bottom:1px solid #302a1e;background:#111;}.trustrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px 0;text-align:center}.trust strong{display:block;color:var(--gold);font-size:13px}.trust span{font-size:11px;color:var(--muted)}
+section{padding:62px 0}.section-title{text-align:center;margin-bottom:30px}.section-title h2{font-size:30px;margin:8px 0}.section-title p{color:var(--muted);margin:0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{background:var(--panel);border:1px solid #2c2a25;border-radius:13px;padding:22px}.ico{font-size:25px}.card h3{margin:12px 0 5px;font-size:17px}.card p{color:var(--muted);font-size:13px;margin:0}
+.booking{background:linear-gradient(180deg,#111,#0b0b0c)}.booking-grid{display:grid;grid-template-columns:.75fr 1.25fr;gap:28px;align-items:start}.sidecopy h2{font-size:32px;line-height:1.1}.sidecopy p{color:var(--muted)}.formbox{background:#151516;border:1px solid #3a3325;border-radius:15px;padding:24px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;color:#ddd;font-weight:700}input,select,textarea{width:100%;padding:12px 13px;border-radius:8px;border:1px solid #45413a;background:#0d0d0e;color:white;font:inherit;font-size:14px}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}textarea{min-height:76px;resize:vertical}.hint{font-size:11px;color:#999;margin-top:10px}
+.statusbox{max-width:650px;margin:auto;background:var(--panel);border:1px solid #373126;padding:24px;border-radius:14px}.statusrow{display:flex;gap:10px}.statusrow input{flex:1}.result{margin-top:15px;padding:14px;border-radius:9px;background:#0d0d0e;border:1px solid #333;color:#ddd;display:none}.pill{display:inline-block;background:#4b3b19;color:#f0d99d;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:800}
+footer{border-top:1px solid #302a1e;padding:28px 0;color:#aaa;font-size:12px}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.wa{position:fixed;right:18px;bottom:18px;background:#1b9d59;color:white;border-radius:50px;padding:13px 17px;font-weight:800;font-size:13px;box-shadow:0 8px 28px #0009;z-index:8}
+.notice{background:#241f14;border:1px solid #554626;color:#e9d7ad;border-radius:9px;padding:12px 14px;font-size:12px;margin-top:16px}
+@media(max-width:760px){.navlinks{display:none}.hero{padding:52px 0 35px}.hero-grid,.booking-grid{grid-template-columns:1fr}.carbox{min-height:180px}.cards{grid-template-columns:1fr}.trustrow{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.formbox{padding:17px}.statusrow{flex-direction:column}.hero h1{font-size:43px}section{padding:48px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="#">NI TRANSPORTES<small>VIAGENS • EVENTOS • PARTICULAR</small></a><nav class="navlinks"><a href="#servicos">Serviços</a><a href="#agendar">Agendar</a><a href="#consulta">Minha reserva</a></nav><a class="btn outline" href="#agendar">Agendar viagem</a></div></header>
+<main>
+<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Transporte particular com hora marcada</div><h1>Sua viagem.<br><span>Do seu jeito.</span></h1><p>Atendimento personalizado para viagens, eventos, aeroportos e deslocamentos particulares. Você solicita, nós confirmamos cada detalhe.</p><div class="actions"><a class="btn" href="#agendar">Solicitar agendamento</a><a class="btn outline" href="#consulta">Consultar reserva</a></div></div>
+<div class="carbox"><img src="ni_onix_hero.png" alt="Onix Plus preto da Ni Transportes" style="width:100%;max-width:600px;height:auto;position:relative;filter:drop-shadow(0 24px 18px #0009);border-radius:14px"></div></div></div></section>
+<div class="trust"><div class="wrap trustrow"><div><strong>AGENDAMENTO FÁCIL</strong><span>Solicite pelo site</span></div><div><strong>CONFIRMAÇÃO PESSOAL</strong><span>Você recebe retorno do motorista</span></div><div><strong>ATENDIMENTO DIRETO</strong><span>Fale pelo WhatsApp</span></div></div></div>
+<section id="servicos"><div class="wrap"><div class="section-title"><div class="eyebrow">Ni Transportes</div><h2>Seu caminho, com tranquilidade.</h2><p>Atendimento particular planejado para cada ocasião.</p></div><div class="cards"><article class="card"><div class="ico">✈️</div><h3>Aeroportos</h3><p>Traslados com horário combinado para sua viagem começar sem correria.</p></article><article class="card"><div class="ico">🚘</div><h3>Viagens particulares</h3><p>Deslocamentos urbanos e intermunicipais com agendamento antecipado.</p></article><article class="card"><div class="ico">🎟️</div><h3>Eventos e compromissos</h3><p>Transporte para eventos, reuniões, consultas e ocasiões especiais.</p></article></div></div></section>
+<section class="booking" id="agendar"><div class="wrap booking-grid"><div class="sidecopy"><div class="eyebrow">Faça sua solicitação</div><h2>Vamos programar sua próxima viagem?</h2><p>Preencha os dados. Sua solicitação ficará pendente até a confirmação do motorista.</p><div class="notice">Importante: enviar o formulário não confirma automaticamente a corrida. Aguarde o contato da Ni Transportes.</div></div>
+<div class="formbox"><form id="bookingForm"><div class="formgrid">
+<div class="field"><label for="name">Nome completo *</label><input id="name" required placeholder="Seu nome"></div>
+<div class="field"><label for="phone">WhatsApp *</label><input id="phone" required inputmode="tel" placeholder="(19) 99999-9999"></div>
+<div class="field full"><label for="service">Tipo de serviço *</label><select id="service" required><option value="">Selecione</option><option>Aeroporto</option><option>Viagem particular</option><option>Evento</option><option>Viagem intermunicipal</option><option>Outro</option></select></div>
+<div class="field full"><label for="origin">Local de saída *</label><input id="origin" required placeholder="Endereço, bairro e cidade"></div>
+<div class="field full"><label for="destination">Destino *</label><input id="destination" required placeholder="Endereço, bairro e cidade"></div>
+<div class="field"><label for="date">Data *</label><input id="date" type="date" required></div>
+<div class="field"><label for="time">Horário *</label><input id="time" type="time" required></div>
+<div class="field"><label for="people">Quantidade de passageiros</label><select id="people"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+<div class="field"><label for="bags">Bagagens</label><select id="bags"><option>Não informado</option><option>Nenhuma</option><option>1</option><option>2</option><option>3 ou mais</option></select></div>
+<div class="field full"><label for="details">Observações</label><textarea id="details" placeholder="Ponto de referência, voo, necessidade especial ou outras informações"></textarea></div>
+<div class="field full"><button class="btn" style="width:100%" type="submit">Enviar solicitação pelo WhatsApp</button><div class="hint">Seus dados serão usados para tratar esta solicitação de transporte.</div></div>
+</div></form></div></div></section>
+<section id="consulta"><div class="wrap"><div class="section-title"><div class="eyebrow">Área do passageiro</div><h2>Consulte sua reserva</h2><p>Digite o protocolo recebido após a confirmação do agendamento.</p></div><div class="statusbox"><div class="statusrow"><input id="protocol" placeholder="Ex.: NI-123456"><button class="btn" id="checkBtn">Consultar</button></div><div class="result" id="result"></div><p class="hint">Nesta versão inicial, a consulta online ainda será ativada quando o sistema de reservas estiver conectado.</p></div></div></section>
+</main>
+<footer><div class="wrap foot"><div><strong style="color:var(--gold);letter-spacing:2px">NI TRANSPORTES</strong><br>Viagens • Eventos • Transporte particular</div><div>WhatsApp: (19) 99831-7385<br>Campinas e região • Mediante agendamento</div><div>© <span id="year"></span> Ni Transportes</div></div></footer>
+<a class="wa" href="https://wa.me/5519998317385?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Ni%20Transportes." target="_blank" rel="noopener">WhatsApp ↗</a>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+const dateInput=document.getElementById('date');const today=new Date();dateInput.min=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+document.getElementById('bookingForm').addEventListener('submit',e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();const msg=[
+'Olá! Gostaria de solicitar um agendamento pela Ni Transportes.',
+'','Nome: '+v('name'),'WhatsApp: '+v('phone'),'Serviço: '+v('service'),
+'Origem: '+v('origin'),'Destino: '+v('destination'),'Data: '+v('date'),'Horário: '+v('time'),
+'Passageiros: '+v('people'),'Bagagens: '+v('bags'),'Observações: '+(v('details')||'Não informado'),
+'','Sei que a solicitação depende de confirmação do motorista.'
+].join('\n');window.open('https://wa.me/5519998317385?text='+encodeURIComponent(msg),'_blank','noopener');});
+document.getElementById('checkBtn').addEventListener('click',()=>{const r=document.getElementById('result');const p=document.getElementById('protocol').value.trim();r.style.display='block';r.textContent=p?'A consulta de protocolo será disponibilizada quando o sistema de reservas estiver conectado. Por enquanto, fale diretamente com a Ni Transportes pelo WhatsApp.':'Informe seu número de protocolo para consultar.';});
+</script>
+</body></html>
