@@ -23,7 +23,7 @@ const statusNames: Record<string,string> = {
   approved:'Aprovada',
   cancelled:'Cancelada',
   in_progress:'Aprovada',
-  completed:'Aprovada'
+  completed:'Concluída'
 };
 
 function statusGroup(status:string):string {
@@ -41,6 +41,287 @@ function money(value:number):string {
 
 function monthKey(date:Date):string {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+}
+
+function formatDate(value:string):string {
+  if(!value) return 'Não informado';
+  const parts = value.slice(0,10).split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : value;
+}
+
+function formatTime(value:string):string {
+  return String(value || '').slice(0,5) || 'Não informado';
+}
+
+type Receipt = {
+  id:string;
+  receipt_number:number;
+  booking_id:string;
+  protocol:string | null;
+  service_type:string | null;
+  passenger_name:string;
+  passenger_phone:string | null;
+  origin:string;
+  destination:string;
+  travel_date:string;
+  travel_time:string;
+  distance_km:number | null;
+  fare_amount:number;
+  payment_method:string;
+  driver_name:string;
+  vehicle:string;
+  vehicle_color:string;
+  issued_at:string;
+};
+
+function receiptNumber(receipt:Receipt):string {
+  const year = new Date(receipt.issued_at).getFullYear();
+  return `NI-REC-${year}-${String(receipt.receipt_number).padStart(6,'0')}`;
+}
+
+function receiptHtml(receipt:Receipt):string {
+  const numero = receiptNumber(receipt);
+  const emitido = new Date(receipt.issued_at).toLocaleString('pt-BR');
+  const distancia = receipt.distance_km !== null && receipt.distance_km !== undefined
+    ? `${Number(receipt.distance_km).toLocaleString('pt-BR')} km`
+    : 'Não informada';
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recibo ${esc(numero)} - NI Transportes</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:35px;background:#e9e9e9;font-family:Arial,Helvetica,sans-serif;color:#222}
+  .receipt{position:relative;overflow:hidden;max-width:800px;min-height:950px;margin:0 auto;background:#fff;padding:42px 48px;border:1px solid #d5c18a;box-shadow:0 8px 35px #0002}
+  .receipt:before{content:"";position:absolute;inset:0;background-image:url('/EBADC07B-2E44-43B2-96B2-C3021BFF3ABA.png');background-repeat:no-repeat;background-position:center 55%;background-size:90%;opacity:.085;pointer-events:none}
+  .content{position:relative;z-index:1}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:4px solid #c5a45c;padding-bottom:22px}
+  .brand{font-size:28px;font-weight:900;letter-spacing:1px;color:#111}
+  .brand span{color:#ad8739}
+  .slogan{font-size:10px;letter-spacing:2px;color:#666;margin-top:7px}
+  .tag{background:#171717;color:#e4c77f;padding:10px 14px;font-size:11px;font-weight:bold;letter-spacing:1px}
+  h1{text-align:center;font-size:25px;letter-spacing:3px;margin:34px 0 8px;color:#171717}
+  .subtitle{text-align:center;color:#777;font-size:12px;margin-bottom:28px}
+  .number{display:flex;justify-content:space-between;gap:15px;background:#f6f2e8;border-left:4px solid #bd9a4e;padding:14px 17px;margin-bottom:24px}
+  .number strong{color:#98752f}
+  .section{margin:22px 0}
+  .section-title{font-size:11px;letter-spacing:1.5px;font-weight:bold;color:#9b7938;border-bottom:1px solid #dfd4b9;padding-bottom:8px;margin-bottom:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 25px}
+  .field small{display:block;color:#888;font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}
+  .field strong{display:block;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+  .route{background:#faf8f2;border:1px solid #e6ddc8;padding:17px}
+  .route-line{font-size:14px;font-weight:bold;line-height:1.7}
+  .route-arrow{text-align:center;color:#b08b42;font-size:20px;margin:5px}
+  .amount{margin:28px 0;background:#171717;color:white;padding:22px;text-align:center}
+  .amount small{display:block;color:#d8c28e;font-size:11px;letter-spacing:2px;margin-bottom:8px}
+  .amount strong{font-size:32px;color:#f0d48c}
+  .payment{display:inline-block;padding:9px 15px;background:#f5f0e4;border:1px solid #d9c89e;font-weight:bold;color:#705522;font-size:12px}
+  .signature{margin-top:65px;display:grid;grid-template-columns:1fr 1fr;gap:35px}
+  .sign-line{border-top:1px solid #777;text-align:center;padding-top:9px;font-size:11px;color:#555}
+  .footer{border-top:1px solid #ddd;margin-top:35px;padding-top:17px;text-align:center;color:#777;font-size:10px;line-height:1.7}
+  .print-actions{max-width:800px;margin:18px auto;display:flex;justify-content:center;gap:12px}
+  .print-actions button{border:0;border-radius:6px;padding:13px 22px;font-weight:bold;cursor:pointer}
+  .print-button{background:#b18b42;color:#111}
+  .close-button{background:#222;color:white}
+  @media print{
+    @page{size:A4;margin:10mm}
+    body{padding:0;background:white}
+    .receipt{max-width:none;min-height:0;margin:0;padding:24px 30px;border:1px solid #d5c18a;box-shadow:none}
+    .print-actions{display:none!important}
+    .receipt:before{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    .amount,.tag{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  }
+  @media(max-width:600px){
+    body{padding:8px}
+    .receipt{padding:25px 18px;min-height:0}
+    .top{flex-direction:column}
+    .grid{grid-template-columns:1fr}
+    .signature{gap:15px}
+    .brand{font-size:23px}
+    .amount strong{font-size:26px}
+  }
+</style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="content">
+      <div class="top">
+        <div>
+          <div class="brand">NI <span>TRANSPORTES</span></div>
+          <div class="slogan">VIAGENS • EVENTOS • PARTICULAR</div>
+        </div>
+        <div class="tag">RECIBO DE VIAGEM</div>
+      </div>
+
+      <h1>RECIBO</h1>
+      <div class="subtitle">Comprovante de prestação de serviço de transporte particular</div>
+
+      <div class="number">
+        <span>Número: <strong>${esc(numero)}</strong></span>
+        <span style="font-size:11px">Emissão: ${esc(emitido)}</span>
+      </div>
+
+      <div class="section">
+        <div class="section-title">DADOS DO PASSAGEIRO</div>
+        <div class="grid">
+          <div class="field"><small>Passageiro</small><strong>${esc(receipt.passenger_name)}</strong></div>
+          <div class="field"><small>WhatsApp</small><strong>${esc(receipt.passenger_phone || 'Não informado')}</strong></div>
+          <div class="field"><small>Protocolo da reserva</small><strong>${esc(receipt.protocol || 'Não informado')}</strong></div>
+          <div class="field"><small>Tipo de serviço</small><strong>${esc(receipt.service_type || 'Transporte particular')}</strong></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">DADOS DA VIAGEM</div>
+        <div class="route">
+          <div class="route-line">ORIGEM: ${esc(receipt.origin)}</div>
+          <div class="route-arrow">↓</div>
+          <div class="route-line">DESTINO: ${esc(receipt.destination)}</div>
+        </div>
+        <div class="grid" style="margin-top:17px">
+          <div class="field"><small>Data da viagem</small><strong>${esc(formatDate(receipt.travel_date))}</strong></div>
+          <div class="field"><small>Horário</small><strong>${esc(formatTime(receipt.travel_time))}</strong></div>
+          <div class="field"><small>Distância registrada</small><strong>${esc(distancia)}</strong></div>
+          <div class="field"><small>Forma de pagamento</small><strong><span class="payment">${esc(receipt.payment_method)}</span></strong></div>
+        </div>
+      </div>
+
+      <div class="amount">
+        <small>VALOR TOTAL RECEBIDO</small>
+        <strong>${esc(money(Number(receipt.fare_amount)))}</strong>
+      </div>
+
+      <div class="section">
+        <div class="section-title">DADOS DO MOTORISTA E VEÍCULO</div>
+        <div class="grid">
+          <div class="field"><small>Motorista responsável</small><strong>${esc(receipt.driver_name)}</strong></div>
+          <div class="field"><small>Veículo</small><strong>${esc(receipt.vehicle)}</strong></div>
+          <div class="field"><small>Cor</small><strong>${esc(receipt.vehicle_color)}</strong></div>
+          <div class="field"><small>Empresa</small><strong>NI Transportes</strong></div>
+        </div>
+      </div>
+
+      <p style="font-size:12px;line-height:1.7;margin-top:25px">
+        Recebemos o valor acima referente ao serviço de transporte particular descrito neste documento.
+      </p>
+
+      <div class="signature">
+        <div class="sign-line">${esc(receipt.driver_name)}<br>Motorista responsável</div>
+        <div class="sign-line">${esc(receipt.passenger_name)}<br>Passageiro</div>
+      </div>
+
+      <div class="footer">
+        <strong>NI TRANSPORTES</strong><br>
+        VIAGENS • EVENTOS • PARTICULAR<br>
+        Campinas e região • Mediante agendamento<br>
+        WhatsApp: (19) 99597-1739
+      </div>
+    </div>
+  </div>
+
+  <div class="print-actions">
+    <button class="print-button" onclick="window.print()">IMPRIMIR / SALVAR PDF</button>
+    <button class="close-button" onclick="window.close()">FECHAR</button>
+  </div>
+</body>
+</html>`;
+}
+
+function openReceiptWindow(receipt:Receipt):Window | null {
+  const win = window.open('about:blank','_blank');
+  if(!win) return null;
+
+  win.document.open();
+  win.document.write(receiptHtml(receipt));
+  win.document.close();
+  return win;
+}
+
+function showReceiptModal(box:HTMLElement,booking:any){
+  box.querySelector('#receipt-modal')?.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'receipt-modal';
+  modal.innerHTML = `
+    <div class="ni-receipt-overlay">
+      <div class="ni-receipt-dialog">
+        <h3>Emitir recibo</h3>
+        <p>Viagem de <strong>${esc(booking.passenger_name)}</strong></p>
+        <p>${esc(booking.origin)} → ${esc(booking.destination)}</p>
+        <p>Valor: <strong>${money(Number(booking.fare_amount || 0))}</strong></p>
+        <label for="receipt-payment">Forma de pagamento</label>
+        <select id="receipt-payment">
+          <option value="PIX">PIX</option>
+          <option value="Dinheiro">Dinheiro</option>
+          <option value="Cartão">Cartão</option>
+          <option value="Transferência">Transferência</option>
+        </select>
+        <div class="ni-receipt-buttons">
+          <button type="button" id="receipt-cancel" class="btn outline">Cancelar</button>
+          <button type="button" id="receipt-create" class="btn">Emitir recibo</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .ni-receipt-overlay{position:fixed;inset:0;background:#000b;z-index:99999;display:grid;place-items:center;padding:18px}
+    .ni-receipt-dialog{width:min(440px,100%);background:#171717;color:#eee;border:1px solid #c4a45c;border-radius:14px;padding:25px;box-shadow:0 20px 70px #0009}
+    .ni-receipt-dialog h3{color:#e5c77e;margin:0 0 16px;font-size:22px}
+    .ni-receipt-dialog p{font-size:13px;line-height:1.5;color:#ccc}
+    .ni-receipt-dialog label{display:block;margin:20px 0 7px;color:#e5c77e;font-size:13px}
+    .ni-receipt-dialog select{width:100%;padding:12px;border-radius:7px;background:#292929;color:white;border:1px solid #66552f}
+    .ni-receipt-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+  `;
+  modal.appendChild(style);
+  box.appendChild(modal);
+
+  modal.querySelector('#receipt-cancel')!.addEventListener('click',()=>modal.remove());
+
+  modal.querySelector('#receipt-create')!.addEventListener('click',async()=>{
+    const btn = modal.querySelector<HTMLButtonElement>('#receipt-create')!;
+    const payment = modal.querySelector<HTMLSelectElement>('#receipt-payment')!.value;
+    const feedback = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+    // A janela é aberta durante o clique para evitar bloqueio de pop-up.
+    const win = window.open('about:blank','_blank');
+    if(!win){
+      feedback.textContent = 'Permita pop-ups no navegador para abrir o recibo.';
+      feedback.className = 'feedback error';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Emitindo...';
+
+    const {data,error} = await supabase!.rpc('create_booking_receipt',{
+      p_booking_id:booking.id,
+      p_payment_method:payment
+    });
+
+    if(error || !data){
+      win.close();
+      btn.disabled = false;
+      btn.textContent = 'Emitir recibo';
+      feedback.textContent = error?.message || 'Não foi possível emitir o recibo.';
+      feedback.className = 'feedback error';
+      return;
+    }
+
+    const receipt = (Array.isArray(data) ? data[0] : data) as Receipt;
+    win.document.open();
+    win.document.write(receiptHtml(receipt));
+    win.document.close();
+
+    modal.remove();
+    feedback.textContent = `Recibo ${receiptNumber(receipt)} emitido. Você pode imprimir ou salvar em PDF.`;
+    feedback.className = 'feedback success';
+    await renderAdmin();
+  });
 }
 
 function shell(){
@@ -353,7 +634,7 @@ async function lookupBooking(e:Event){
 
   out.innerHTML = `<div class="status-card">
     <small>${esc(b.protocol)}</small>
-    <h3><span class="ni-status ${statusClass}">${esc(statusNames[status]||status)}</span></h3>
+    <h3><span class="ni-status ${statusClass}">${esc(statusNames[b.status]||statusNames[status]||status)}</span></h3>
     <p>${esc(b.service_type)} • ${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</p>
     <span>O status será atualizado pela equipe da Ni Transportes.</span>
   </div>`;
@@ -415,7 +696,6 @@ async function renderAdmin(){
     return;
   }
 
-  // Carrega os registros para calcular os indicadores e gráficos com o histórico completo.
   const {data:rows,error} = await supabase.from('bookings')
     .select('*').order('created_at',{ascending:false});
 
@@ -425,9 +705,18 @@ async function renderAdmin(){
   }
 
   const reservas = rows || [];
+
+  // Busca o histórico de recibos para identificar os já emitidos.
+  const {data:receiptRows} = await supabase.from('booking_receipts')
+    .select('id,booking_id,receipt_number,issued_at')
+    .order('issued_at',{ascending:false});
+
+  const recibosMap = new Map<string,any>(
+    (receiptRows || []).map((r:any)=>[r.booking_id,r])
+  );
+
   const agora = new Date();
   const inicioMes = new Date(agora.getFullYear(),agora.getMonth(),1);
-  const inicioAno = new Date(agora.getFullYear(),0,1);
   const inicioDozeMeses = new Date(agora.getFullYear(),agora.getMonth()-11,1);
 
   const reservasMes = reservas.filter((b:any)=>{
@@ -473,7 +762,6 @@ async function renderAdmin(){
     return statusGroup(b.status) === 'approved' && dataViagem >= agora;
   }).length;
 
-  // Monta os últimos 12 meses para os gráficos.
   const meses = Array.from({length:12},(_,i)=>{
     const data = new Date(agora.getFullYear(),agora.getMonth()-11+i,1);
     return {
@@ -543,7 +831,6 @@ async function renderAdmin(){
     </div>
   `).join('') || '<p class="ni-empty">Ainda não há dados suficientes.</p>';
 
-  // Identidade visual do dashboard: preto, dourado e indicadores coloridos.
   const dashboardStyles = `
     <style>
       .ni-dashboard{color:#f4f0e6}
@@ -586,8 +873,11 @@ async function renderAdmin(){
       .ni-empty{color:#999;font-size:13px}
       .ni-period-note{color:#888;font-size:11px;margin-top:8px}
       .ni-dashboard .table-wrap{overflow-x:auto}
-      .ni-dashboard table{min-width:1050px}
+      .ni-dashboard table{min-width:1100px}
       .ni-dashboard th{white-space:nowrap}
+      .ni-receipt-button{background:#b18b42;color:#111;border:0;padding:8px 11px;border-radius:6px;font-weight:bold;cursor:pointer;margin-bottom:7px;white-space:nowrap}
+      .ni-receipt-button:hover{background:#e0c477}
+      .ni-dashboard tr[data-row-raw-status="completed"]{background:#d7b66b08}
       @media(max-width:700px){
         .ni-charts{grid-template-columns:1fr}
         .ni-chart-card.wide{grid-column:auto}
@@ -624,65 +914,39 @@ async function renderAdmin(){
 
       <div class="ni-metrics">
         <div class="ni-metric">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Reservas do mês</span>
-            <span class="ni-metric-icon">📅</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Reservas do mês</span><span class="ni-metric-icon">📅</span></div>
           <div class="ni-metric-value">${reservasMes.length}</div>
           <div class="ni-metric-note">Solicitações recebidas neste mês</div>
         </div>
-
         <div class="ni-metric green">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Faturamento estimado</span>
-            <span class="ni-metric-icon">💰</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Faturamento estimado</span><span class="ni-metric-icon">💰</span></div>
           <div class="ni-metric-value">${money(faturamentoMes)}</div>
           <div class="ni-metric-note">Cotações aprovadas criadas neste mês</div>
         </div>
-
         <div class="ni-metric green">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Taxa de aprovação</span>
-            <span class="ni-metric-icon">✅</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Taxa de aprovação</span><span class="ni-metric-icon">✅</span></div>
           <div class="ni-metric-value">${taxaAprovacao}%</div>
           <div class="ni-metric-note">${aceitasMes.length} aceitas de ${respostasValidasMes.length} respostas</div>
         </div>
-
         <div class="ni-metric red">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Cancelamentos</span>
-            <span class="ni-metric-icon">❌</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Cancelamentos</span><span class="ni-metric-icon">❌</span></div>
           <div class="ni-metric-value">${taxaCancelamento}%</div>
           <div class="ni-metric-note">${canceladasMes.length} canceladas neste mês</div>
         </div>
-
         <div class="ni-metric blue">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Viagens em andamento</span>
-            <span class="ni-metric-icon">🚗</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Viagens em andamento</span><span class="ni-metric-icon">🚗</span></div>
           <div class="ni-metric-value">${viagensAndamento}</div>
           <div class="ni-metric-note">${proximas} próximas viagens aprovadas</div>
         </div>
-
         <div class="ni-metric purple">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Clientes ativos</span>
-            <span class="ni-metric-icon">👥</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Clientes ativos</span><span class="ni-metric-icon">👥</span></div>
           <div class="ni-metric-value">${clientesAtivos}</div>
           <div class="ni-metric-note">Clientes únicos nos últimos 12 meses</div>
         </div>
       </div>
 
       <div class="ni-admin-heading">
-        <div>
-          <h3>Desempenho</h3>
-          <div class="ni-admin-subtitle">Acompanhamento dos últimos 12 meses</div>
-        </div>
+        <div><h3>Desempenho</h3><div class="ni-admin-subtitle">Acompanhamento dos últimos 12 meses</div></div>
       </div>
 
       <div class="ni-charts">
@@ -691,13 +955,11 @@ async function renderAdmin(){
           <div class="ni-chart-description">Quantidade de solicitações recebidas</div>
           ${graficoReservas}
         </div>
-
         <div class="ni-chart-card">
           <h4>💰 Receita por mês</h4>
           <div class="ni-chart-description">Valores das viagens aprovadas por mês de solicitação</div>
           ${graficoReceita}
         </div>
-
         <div class="ni-chart-card wide">
           <h4>🚘 Serviços mais solicitados</h4>
           <div class="ni-chart-description">Distribuição dos serviços recebidos nos últimos 12 meses</div>
@@ -706,52 +968,34 @@ async function renderAdmin(){
       </div>
 
       <div class="ni-admin-heading">
-        <div>
-          <h3>Resumo operacional</h3>
-          <div class="ni-admin-subtitle">Situação atual de todas as solicitações</div>
-        </div>
+        <div><h3>Resumo operacional</h3><div class="ni-admin-subtitle">Situação atual de todas as solicitações</div></div>
       </div>
 
       <div class="ni-metrics">
         <div class="ni-metric">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Em cotação</span>
-            <span class="ni-metric-icon">🟡</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Em cotação</span><span class="ni-metric-icon">🟡</span></div>
           <div class="ni-metric-value">${contar('pending')}</div>
           <div class="ni-metric-note">Aguardando decisão do passageiro</div>
         </div>
         <div class="ni-metric green">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Aprovadas</span>
-            <span class="ni-metric-icon">🟢</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Aprovadas</span><span class="ni-metric-icon">🟢</span></div>
           <div class="ni-metric-value">${contar('approved')}</div>
-          <div class="ni-metric-note">Viagens confirmadas</div>
+          <div class="ni-metric-note">Viagens confirmadas, incluindo concluídas</div>
         </div>
         <div class="ni-metric red">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Canceladas</span>
-            <span class="ni-metric-icon">🔴</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Canceladas</span><span class="ni-metric-icon">🔴</span></div>
           <div class="ni-metric-value">${contar('cancelled')}</div>
           <div class="ni-metric-note">Solicitações canceladas</div>
         </div>
         <div class="ni-metric blue">
-          <div class="ni-metric-top">
-            <span class="ni-metric-label">Próximas viagens</span>
-            <span class="ni-metric-icon">🚗</span>
-          </div>
+          <div class="ni-metric-top"><span class="ni-metric-label">Próximas viagens</span><span class="ni-metric-icon">🚗</span></div>
           <div class="ni-metric-value">${proximas}</div>
           <div class="ni-metric-note">Viagens aprovadas com data futura</div>
         </div>
       </div>
 
       <div class="ni-admin-heading">
-        <div>
-          <h3>Solicitações de viagens</h3>
-          <div class="ni-admin-subtitle">Gerencie cotações, valores, confirmações e exclusões</div>
-        </div>
+        <div><h3>Solicitações de viagens</h3><div class="ni-admin-subtitle">Gerencie cotações, valores, confirmações, recibos e exclusões</div></div>
       </div>
 
       <label style="display:block;margin:12px 0;">
@@ -760,6 +1004,7 @@ async function renderAdmin(){
           <option value="all">Todas as reservas</option>
           <option value="pending">Em cotação</option>
           <option value="approved">Aprovadas</option>
+          <option value="completed">Concluídas</option>
           <option value="cancelled">Canceladas</option>
           <option value="upcoming">Próximas viagens</option>
         </select>
@@ -777,10 +1022,9 @@ async function renderAdmin(){
               <th>Status</th>
               <th>Resposta da cotação</th>
               <th>Atualizar</th>
-              <th>Ações</th>
+              <th>Ações / Recibo</th>
             </tr>
           </thead>
-
           <tbody>
             ${reservas.map((b:any)=>{
               const resposta = b.quote_response === 'accepted'
@@ -800,91 +1044,62 @@ async function renderAdmin(){
                   ? 'cancelled'
                   : 'pending';
 
+              const selectedStatus = b.status === 'in_progress' ? 'approved' : b.status;
+              const recibo = recibosMap.get(b.id);
+
               const botaoConfirmar =
                 b.quote_response === 'accepted' && grupoStatus === 'pending'
                   ? `<button class="confirm-booking" data-confirm-booking="${esc(b.id)}">Confirmar viagem</button>`
                   : '';
 
+              const botaoRecibo = b.status === 'completed'
+                ? `<button class="ni-receipt-button" data-receipt="${esc(b.id)}">${recibo ? 'Reimprimir recibo' : 'Gerar recibo'}</button>`
+                : '';
+
               return `
               <tr
                 data-row-status="${esc(grupoStatus)}"
-                data-row-upcoming="${grupoStatus === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
+                data-row-raw-status="${esc(b.status)}"
+                data-row-upcoming="${grupoStatus === 'approved' && b.status !== 'completed' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
               >
-                <td>
-                  <b>${esc(b.protocol)}</b><br>
-                  ${esc(b.passenger_name)}<br>
-                  <small>${esc(b.phone)}</small>
-                </td>
-
-                <td>
-                  ${esc(b.origin)} → ${esc(b.destination)}<br>
-                  <small>${esc(b.service_type)}</small>
-                </td>
-
+                <td><b>${esc(b.protocol)}</b><br>${esc(b.passenger_name)}<br><small>${esc(b.phone)}</small></td>
+                <td>${esc(b.origin)} → ${esc(b.destination)}<br><small>${esc(b.service_type)}</small></td>
                 <td>${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td>
-
                 <td>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value="${b.distance_km ?? ''}"
-                    data-distance="${esc(b.id)}"
-                    placeholder="Km"
-                    style="width:90px;"
-                  >
+                  <input type="number" min="0" step="0.01" value="${b.distance_km ?? ''}" data-distance="${esc(b.id)}" placeholder="Km" style="width:90px;">
                 </td>
-
                 <td>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value="${b.fare_amount ?? ''}"
-                    data-fare="${esc(b.id)}"
-                    placeholder="R$"
-                    style="width:100px;"
-                  >
+                  <input type="number" min="0" step="0.01" value="${b.fare_amount ?? ''}" data-fare="${esc(b.id)}" placeholder="R$" style="width:100px;">
                   <button class="save-fare" data-save-fare="${esc(b.id)}">Salvar</button>
-                  ${b.status === 'pending' ? `
-                    <button class="send-quote" data-send-quote="${esc(b.id)}">Enviar cotação</button>
-                  ` : ''}
+                  ${b.status === 'pending' ? `<button class="send-quote" data-send-quote="${esc(b.id)}">Enviar cotação</button>` : ''}
                 </td>
-
                 <td>
                   <div class="ni-table-status">
-                    <span class="ni-status ${statusClass}">${esc(statusNames[grupoStatus]||grupoStatus)}</span>
+                    <span class="ni-status ${statusClass}">${esc(statusNames[b.status]||grupoStatus)}</span>
                     ${b.status === 'in_progress' ? '<small>Em andamento</small>' : ''}
-                    ${b.status === 'completed' ? '<small>Concluída</small>' : ''}
                   </div>
                 </td>
-
                 <td>
                   <strong>${resposta}</strong>
                   ${dataResposta ? `<br><small>${esc(dataResposta)}</small>` : ''}
                   ${botaoConfirmar}
                 </td>
-
                 <td>
                   <select data-status="${esc(b.id)}">
-                    <option value="pending" ${grupoStatus==='pending'?'selected':''}>Em cotação</option>
-                    <option value="approved" ${grupoStatus==='approved'?'selected':''}>Aprovada</option>
-                    <option value="cancelled" ${grupoStatus==='cancelled'?'selected':''}>Cancelada</option>
+                    <option value="pending" ${selectedStatus==='pending'?'selected':''}>Em cotação</option>
+                    <option value="approved" ${selectedStatus==='approved'?'selected':''}>Aprovada</option>
+                    <option value="completed" ${selectedStatus==='completed'?'selected':''}>Concluída</option>
+                    <option value="cancelled" ${selectedStatus==='cancelled'?'selected':''}>Cancelada</option>
                   </select>
                   <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
                 </td>
-
                 <td>
-                  <button
-                    class="delete-booking"
-                    data-delete-booking="${esc(b.id)}"
-                    style="background:#a32626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;"
-                  >
-                    Excluir
-                  </button>
+                  ${botaoRecibo}
+                  <button class="delete-booking" data-delete-booking="${esc(b.id)}" style="background:#a32626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;">Excluir</button>
+                  ${recibo ? `<br><small>${esc(`Recibo ${receiptNumber({...recibo,issued_at:recibo.issued_at} as Receipt)}`)}</small>` : ''}
                 </td>
-              </tr>
-            `}).join('') || '<tr><td colspan="9">Nenhuma solicitação.</td></tr>'}
+              </tr>`;
+            }).join('') || '<tr><td colspan="9">Nenhuma solicitação.</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -902,7 +1117,54 @@ async function renderAdmin(){
     renderAdmin();
   });
 
-  // Confirmar manualmente uma viagem aceita pelo passageiro
+  // Emitir ou reimprimir recibo. Um recibo já existente nunca é duplicado.
+  box.querySelectorAll<HTMLButtonElement>('[data-receipt]').forEach(btn=>
+    btn.addEventListener('click',async()=>{
+      const id = btn.dataset.receipt!;
+      const reserva = reservas.find((b:any)=>b.id === id);
+      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+      if(!reserva || reserva.status !== 'completed') return;
+
+      if(!reserva.fare_amount || Number(reserva.fare_amount) <= 0){
+        f.textContent = 'Informe e salve um valor válido para esta viagem antes de emitir o recibo.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Consultando...';
+
+      const {data:existing,error} = await supabase!.from('booking_receipts')
+        .select('*')
+        .eq('booking_id',id)
+        .maybeSingle();
+
+      btn.disabled = false;
+      btn.textContent = existing ? 'Reimprimir recibo' : 'Gerar recibo';
+
+      if(error){
+        f.textContent = 'Não foi possível consultar o histórico de recibos.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      if(existing){
+        const win = openReceiptWindow(existing as Receipt);
+        if(!win){
+          f.textContent = 'Permita pop-ups no navegador para abrir o recibo.';
+          f.className = 'feedback error';
+          return;
+        }
+        f.textContent = `Recibo ${receiptNumber(existing as Receipt)} aberto para impressão ou salvamento em PDF.`;
+        f.className = 'feedback success';
+        return;
+      }
+
+      showReceiptModal(box,reserva);
+    })
+  );
+
   box.querySelectorAll<HTMLButtonElement>('[data-confirm-booking]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.confirmBooking!;
@@ -930,7 +1192,6 @@ async function renderAdmin(){
 
       f.textContent = 'Viagem confirmada com sucesso!';
       f.className = 'feedback success';
-
       await renderAdmin();
     })
   );
@@ -942,13 +1203,16 @@ async function renderAdmin(){
       box.querySelectorAll<HTMLTableRowElement>('[data-row-status]')
         .forEach(row=>{
           const status = row.dataset.rowStatus;
+          const rawStatus = row.dataset.rowRawStatus;
           const upcoming = row.dataset.rowUpcoming === 'yes';
 
           row.hidden = filtro === 'all'
             ? false
             : filtro === 'upcoming'
               ? !upcoming
-              : status !== filtro;
+              : filtro === 'completed'
+                ? rawStatus !== 'completed'
+                : status !== filtro;
         });
     });
 
@@ -956,19 +1220,12 @@ async function renderAdmin(){
   box.querySelectorAll<HTMLButtonElement>('[data-save-fare]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.saveFare!;
-      const distanciaInput = box.querySelector<HTMLInputElement>(
-        `[data-distance="${id}"]`
-      )!;
-      const valorInput = box.querySelector<HTMLInputElement>(
-        `[data-fare="${id}"]`
-      )!;
-
+      const distanciaInput = box.querySelector<HTMLInputElement>(`[data-distance="${id}"]`)!;
+      const valorInput = box.querySelector<HTMLInputElement>(`[data-fare="${id}"]`)!;
       const distanciaTexto = distanciaInput.value.trim();
       const valorTexto = valorInput.value.trim();
-
       const distancia = distanciaTexto === '' ? null : Number(distanciaTexto);
       const valor = valorTexto === '' ? null : Number(valorTexto);
-
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
 
       if(
@@ -984,10 +1241,7 @@ async function renderAdmin(){
       btn.textContent = 'Salvando...';
 
       const {error} = await supabase!.from('bookings')
-        .update({
-          distance_km: distancia,
-          fare_amount: valor
-        })
+        .update({distance_km:distancia,fare_amount:valor})
         .eq('id',id);
 
       btn.disabled = false;
@@ -1009,30 +1263,18 @@ async function renderAdmin(){
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.sendQuote!;
       const reserva = reservas.find((b:any)=>b.id === id);
-
-      const distanciaInput = box.querySelector<HTMLInputElement>(
-        `[data-distance="${id}"]`
-      )!;
-      const valorInput = box.querySelector<HTMLInputElement>(
-        `[data-fare="${id}"]`
-      )!;
-
+      const distanciaInput = box.querySelector<HTMLInputElement>(`[data-distance="${id}"]`)!;
+      const valorInput = box.querySelector<HTMLInputElement>(`[data-fare="${id}"]`)!;
       const distanciaTexto = distanciaInput.value.trim();
       const valorTexto = valorInput.value.trim();
-
       const distancia = Number(distanciaTexto);
       const valor = Number(valorTexto);
-
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
 
       if(
-        !reserva ||
-        !distanciaTexto ||
-        !valorTexto ||
-        !Number.isFinite(distancia) ||
-        !Number.isFinite(valor) ||
-        distancia < 0 ||
-        valor < 0
+        !reserva || !distanciaTexto || !valorTexto ||
+        !Number.isFinite(distancia) || !Number.isFinite(valor) ||
+        distancia < 0 || valor < 0
       ){
         f.textContent = 'Preencha uma distância e um valor válidos antes de enviar a cotação.';
         f.className = 'feedback error';
@@ -1040,18 +1282,13 @@ async function renderAdmin(){
       }
 
       let telefone = String(reserva.phone).replace(/\D/g,'');
-
-      if(!telefone.startsWith('55')){
-        telefone = '55' + telefone;
-      }
+      if(!telefone.startsWith('55')) telefone = '55' + telefone;
 
       const token = crypto.randomUUID();
       const baseUrl = window.location.origin + window.location.pathname;
-
       const aceitarUrl = new URL(baseUrl);
       aceitarUrl.searchParams.set('cotacao',token);
       aceitarUrl.searchParams.set('resposta','aceitar');
-
       const recusarUrl = new URL(baseUrl);
       recusarUrl.searchParams.set('cotacao',token);
       recusarUrl.searchParams.set('resposta','recusar');
@@ -1067,10 +1304,7 @@ Data: ${reserva.travel_date}
 Horário: ${reserva.travel_time}
 Distância: ${distancia.toLocaleString('pt-BR')} km
 
-VALOR DA VIAGEM: ${valor.toLocaleString('pt-BR',{
-        style:'currency',
-        currency:'BRL'
-      })}
+VALOR DA VIAGEM: ${valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 
 Para responder à cotação, clique em uma das opções:
 
@@ -1084,7 +1318,6 @@ NI TRANSPORTES
 VIAGENS • EVENTOS • PARTICULAR`;
 
       const janela = window.open('about:blank','_blank');
-
       if(!janela){
         f.textContent = 'Permita pop-ups no navegador para abrir o WhatsApp.';
         f.className = 'feedback error';
@@ -1096,11 +1329,11 @@ VIAGENS • EVENTOS • PARTICULAR`;
 
       const {data,error} = await supabase!.from('bookings')
         .update({
-          distance_km: distancia,
-          fare_amount: valor,
-          quote_token: token,
-          quote_response: null,
-          quote_responded_at: null
+          distance_km:distancia,
+          fare_amount:valor,
+          quote_token:token,
+          quote_response:null,
+          quote_responded_at:null
         })
         .eq('id',id)
         .eq('status','pending')
@@ -1116,30 +1349,26 @@ VIAGENS • EVENTOS • PARTICULAR`;
         return;
       }
 
-      janela.location.href =
-        `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
-
+      janela.location.href = `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
       f.textContent = 'Cotação preparada no WhatsApp. Confira os dados e envie a mensagem ao passageiro.';
       f.className = 'feedback success';
     })
   );
 
-  // Excluir solicitação definitivamente do banco de dados
+  // Excluir solicitação. O banco protege viagens que já possuem recibo.
   box.querySelectorAll<HTMLButtonElement>('[data-delete-booking]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.deleteBooking!;
       const reserva = reservas.find((b:any)=>b.id === id);
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
-
       if(!reserva) return;
 
       const confirmar = confirm(
-        `ATENÇÃO: deseja excluir definitivamente esta solicitação?\n\n` +
-        `Protocolo: ${reserva.protocol}\n` +
-        `Passageiro: ${reserva.passenger_name}\n\n` +
+        `ATENÇÃO: deseja excluir definitivamente esta solicitação?\n\n`+
+        `Protocolo: ${reserva.protocol}\n`+
+        `Passageiro: ${reserva.passenger_name}\n\n`+
         `Essa ação apagará o registro do banco de dados e não poderá ser desfeita.`
       );
-
       if(!confirmar) return;
 
       btn.disabled = true;
@@ -1151,7 +1380,9 @@ VIAGENS • EVENTOS • PARTICULAR`;
         .select('id');
 
       if(error || !data?.length){
-        f.textContent = 'Não foi possível excluir. Verifique a permissão administrativa e tente novamente.';
+        f.textContent = error?.code === '23503'
+          ? 'Esta viagem possui recibo emitido. O registro está protegido para preservar o histórico financeiro.'
+          : 'Não foi possível excluir. Verifique a permissão administrativa e tente novamente.';
         f.className = 'feedback error';
         btn.disabled = false;
         btn.textContent = 'Excluir';
@@ -1160,7 +1391,6 @@ VIAGENS • EVENTOS • PARTICULAR`;
 
       f.textContent = `Solicitação ${reserva.protocol} excluída definitivamente.`;
       f.className = 'feedback success';
-
       await renderAdmin();
     })
   );
@@ -1169,10 +1399,7 @@ VIAGENS • EVENTOS • PARTICULAR`;
   box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.save!;
-      const select = box.querySelector<HTMLSelectElement>(
-        `[data-status="${id}"]`
-      )!;
-
+      const select = box.querySelector<HTMLSelectElement>(`[data-status="${id}"]`)!;
       const novoStatus = select.value;
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
 
@@ -1189,7 +1416,6 @@ VIAGENS • EVENTOS • PARTICULAR`;
 
       f.textContent = 'Status atualizado.';
       f.className = 'feedback success';
-
       await renderAdmin();
     })
   );
