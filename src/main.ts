@@ -19,12 +19,17 @@ const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({
 }[c]!));
 
 const statusNames: Record<string,string> = {
-  pending:'Aguardando análise',
-  approved:'Agendamento aprovado',
-  in_progress:'Em andamento',
-  completed:'Concluído',
-  cancelled:'Cancelado'
+  pending:'Em cotação',
+  approved:'Aprovada',
+  cancelled:'Cancelada',
+  in_progress:'Aprovada',
+  completed:'Aprovada'
 };
+
+function statusGroup(status:string):string {
+  if(status === 'in_progress' || status === 'completed') return 'approved';
+  return status;
+}
 
 function shell(){
   app.innerHTML = `
@@ -132,7 +137,7 @@ function shell(){
     <div>
       <div class="eyebrow">Faça sua solicitação</div>
       <h2>Vamos programar sua próxima viagem?</h2>
-      <p>Preencha os dados. Sua solicitação ficará pendente até a confirmação do motorista.</p>
+      <p>Preencha os dados. Sua solicitação ficará em cotação até a confirmação do motorista.</p>
       <div class="notice">Enviar o formulário não confirma automaticamente a corrida. Aguarde o retorno da Ni Transportes.</div>
     </div>
 
@@ -331,10 +336,11 @@ async function lookupBooking(e:Event){
   }
 
   const b = data[0];
+  const status = statusGroup(b.status);
 
   out.innerHTML = `<div class="status-card">
     <small>${esc(b.protocol)}</small>
-    <h3>${esc(statusNames[b.status]||b.status)}</h3>
+    <h3>${esc(statusNames[status]||status)}</h3>
     <p>${esc(b.service_type)} • ${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</p>
     <span>O status será atualizado pela equipe da Ni Transportes.</span>
   </div>`;
@@ -408,11 +414,11 @@ async function renderAdmin(){
   const agora = new Date();
 
   const contar = (status:string) =>
-    reservas.filter((b:any)=>b.status === status).length;
+    reservas.filter((b:any)=>statusGroup(b.status) === status).length;
 
   const proximas = reservas.filter((b:any)=>{
     const dataViagem = new Date(`${b.travel_date}T${b.travel_time}`);
-    return b.status === 'approved' && dataViagem >= agora;
+    return statusGroup(b.status) === 'approved' && dataViagem >= agora;
   }).length;
 
   box.innerHTML = `
@@ -427,7 +433,7 @@ async function renderAdmin(){
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0;">
       <div class="card">
         <h3>${contar('pending')}</h3>
-        <p>Aguardando aprovação</p>
+        <p>Em cotação</p>
       </div>
 
       <div class="card">
@@ -436,13 +442,8 @@ async function renderAdmin(){
       </div>
 
       <div class="card">
-        <h3>${contar('in_progress')}</h3>
-        <p>Em andamento</p>
-      </div>
-
-      <div class="card">
-        <h3>${contar('completed')}</h3>
-        <p>Concluídas</p>
+        <h3>${contar('cancelled')}</h3>
+        <p>Canceladas</p>
       </div>
 
       <div class="card">
@@ -457,10 +458,8 @@ async function renderAdmin(){
       Filtrar reservas:
       <select id="booking-filter">
         <option value="all">Todas as reservas</option>
-        <option value="pending">Aguardando análise</option>
+        <option value="pending">Em cotação</option>
         <option value="approved">Aprovadas</option>
-        <option value="in_progress">Em andamento</option>
-        <option value="completed">Concluídas</option>
         <option value="cancelled">Canceladas</option>
         <option value="upcoming">Próximas viagens</option>
       </select>
@@ -484,19 +483,26 @@ async function renderAdmin(){
         <tbody>
           ${reservas.map((b:any)=>{
             const resposta = b.quote_response === 'accepted'
-              ? 'Aceitou'
+              ? 'Cliente aceitou'
               : b.quote_response === 'rejected'
-                ? 'Recusou'
-                : 'Sem resposta';
+                ? 'Cliente recusou'
+                : 'Aguardando resposta';
 
             const dataResposta = b.quote_responded_at
               ? new Date(b.quote_responded_at).toLocaleString('pt-BR')
               : '';
 
+            const grupoStatus = statusGroup(b.status);
+
+            const botaoConfirmar =
+              b.quote_response === 'accepted' && grupoStatus === 'pending'
+                ? `<button class="confirm-booking" data-confirm-booking="${esc(b.id)}">Confirmar viagem</button>`
+                : '';
+
             return `
             <tr
-              data-row-status="${esc(b.status)}"
-              data-row-upcoming="${b.status === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
+              data-row-status="${esc(grupoStatus)}"
+              data-row-upcoming="${grupoStatus === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
             >
               <td>
                 <b>${esc(b.protocol)}</b><br>
@@ -539,18 +545,19 @@ async function renderAdmin(){
                 ` : ''}
               </td>
 
-              <td>${esc(statusNames[b.status]||b.status)}</td>
+              <td>${esc(statusNames[grupoStatus]||grupoStatus)}</td>
 
               <td>
                 <strong>${resposta}</strong>
                 ${dataResposta ? `<br><small>${esc(dataResposta)}</small>` : ''}
+                ${botaoConfirmar}
               </td>
 
               <td>
                 <select data-status="${esc(b.id)}">
-                  ${Object.entries(statusNames).map(([k,v])=>`
-                    <option value="${k}" ${b.status===k?'selected':''}>${v}</option>
-                  `).join('')}
+                  <option value="pending" ${grupoStatus==='pending'?'selected':''}>Em cotação</option>
+                  <option value="approved" ${grupoStatus==='approved'?'selected':''}>Aprovada</option>
+                  <option value="cancelled" ${grupoStatus==='cancelled'?'selected':''}>Cancelada</option>
                 </select>
                 <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
               </td>
@@ -571,6 +578,39 @@ async function renderAdmin(){
   box.querySelector('#refresh-admin')!.addEventListener('click',()=>{
     renderAdmin();
   });
+
+  // Confirmar manualmente uma viagem aceita pelo passageiro
+  box.querySelectorAll<HTMLButtonElement>('[data-confirm-booking]').forEach(btn=>
+    btn.addEventListener('click',async()=>{
+      const id = btn.dataset.confirmBooking!;
+      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+      if(!confirm('O cliente aceitou a cotação. Deseja confirmar esta viagem?')) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Confirmando...';
+
+      const {data,error} = await supabase!.from('bookings')
+        .update({status:'approved'})
+        .eq('id',id)
+        .eq('status','pending')
+        .eq('quote_response','accepted')
+        .select('id');
+
+      if(error || !data?.length){
+        f.textContent = 'Não foi possível confirmar. Atualize o painel e confira a resposta do cliente.';
+        f.className = 'feedback error';
+        btn.disabled = false;
+        btn.textContent = 'Confirmar viagem';
+        return;
+      }
+
+      f.textContent = 'Viagem confirmada com sucesso!';
+      f.className = 'feedback success';
+
+      await renderAdmin();
+    })
+  );
 
   box.querySelector<HTMLSelectElement>('#booking-filter')!
     .addEventListener('change',(e)=>{
@@ -683,7 +723,6 @@ async function renderAdmin(){
       }
 
       const token = crypto.randomUUID();
-
       const baseUrl = window.location.origin + window.location.pathname;
 
       const aceitarUrl = new URL(baseUrl);
@@ -733,7 +772,7 @@ VIAGENS • EVENTOS • PARTICULAR`;
       btn.disabled = true;
       btn.textContent = 'Preparando...';
 
-      const {error} = await supabase!.from('bookings')
+      const {data,error} = await supabase!.from('bookings')
         .update({
           distance_km: distancia,
           fare_amount: valor,
@@ -742,14 +781,15 @@ VIAGENS • EVENTOS • PARTICULAR`;
           quote_responded_at: null
         })
         .eq('id',id)
-        .eq('status','pending');
+        .eq('status','pending')
+        .select('id');
 
       btn.disabled = false;
       btn.textContent = 'Enviar cotação';
 
-      if(error){
+      if(error || !data?.length){
         janela.close();
-        f.textContent = 'Não foi possível salvar a cotação. Tente novamente.';
+        f.textContent = 'Não foi possível salvar a cotação. Confira se a reserva ainda está Em cotação.';
         f.className = 'feedback error';
         return;
       }
@@ -762,7 +802,7 @@ VIAGENS • EVENTOS • PARTICULAR`;
     })
   );
 
-  // Atualizar status da reserva manualmente
+  // Atualizar status manualmente
   box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.save!;
@@ -771,14 +811,14 @@ VIAGENS • EVENTOS • PARTICULAR`;
       )!;
 
       const novoStatus = select.value;
-
-      const {error} = await supabase!.from('bookings')
-        .update({status:novoStatus})
-        .eq('id',id);
-
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
 
-      if(error){
+      const {data,error} = await supabase!.from('bookings')
+        .update({status:novoStatus})
+        .eq('id',id)
+        .select('id');
+
+      if(error || !data?.length){
         f.textContent = 'Falha ao atualizar status.';
         f.className = 'feedback error';
         return;
@@ -787,7 +827,7 @@ VIAGENS • EVENTOS • PARTICULAR`;
       f.textContent = 'Status atualizado.';
       f.className = 'feedback success';
 
-      renderAdmin();
+      await renderAdmin();
     })
   );
 }
@@ -800,7 +840,6 @@ async function respondToQuoteFromLink(){
 
   if(!token || !resposta) return;
 
-  // Evita manter os parâmetros na barra de endereço
   window.history.replaceState({},'',window.location.pathname);
 
   if(!supabase){
@@ -847,10 +886,10 @@ async function respondToQuoteFromLink(){
   app.innerHTML = `
     <main class="wrap" style="padding:60px 20px;text-align:center;">
       <div class="status-card">
-        <h2>${aceitou ? 'Aceitação registrada!' : 'Recusa registrada!'}</h2>
+        <h2>${aceitou ? 'Aceitação registrada!' : 'Cancelamento registrado!'}</h2>
         <p>${aceitou
           ? 'Obrigado! Sua aceitação da cotação foi registrada. A NI Transportes entrará em contato para confirmar o agendamento.'
-          : 'Sua recusa da cotação foi registrada. Agradecemos seu retorno.'}
+          : 'Sua recusa foi registrada e a solicitação foi cancelada automaticamente. Agradecemos seu retorno.'}
         </p>
         <p><strong>NI TRANSPORTES</strong><br>VIAGENS • EVENTOS • PARTICULAR</p>
       </div>
