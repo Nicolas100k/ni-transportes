@@ -477,6 +477,7 @@ async function renderAdmin(){
             <th>Status</th>
             <th>Resposta da cotação</th>
             <th>Atualizar</th>
+            <th>Ações</th>
           </tr>
         </thead>
 
@@ -561,8 +562,18 @@ async function renderAdmin(){
                 </select>
                 <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
               </td>
+
+              <td>
+                <button
+                  class="delete-booking"
+                  data-delete-booking="${esc(b.id)}"
+                  style="background:#a32626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;"
+                >
+                  Excluir
+                </button>
+              </td>
             </tr>
-          `}).join('') || '<tr><td colspan="8">Nenhuma solicitação.</td></tr>'}
+          `}).join('') || '<tr><td colspan="9">Nenhuma solicitação.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -799,6 +810,47 @@ VIAGENS • EVENTOS • PARTICULAR`;
 
       f.textContent = 'Cotação preparada no WhatsApp. Confira os dados e envie a mensagem ao passageiro.';
       f.className = 'feedback success';
+    })
+  );
+
+  // Excluir solicitação definitivamente do banco de dados
+  box.querySelectorAll<HTMLButtonElement>('[data-delete-booking]').forEach(btn=>
+    btn.addEventListener('click',async()=>{
+      const id = btn.dataset.deleteBooking!;
+      const reserva = reservas.find((b:any)=>b.id === id);
+      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+      if(!reserva) return;
+
+      const confirmar = confirm(
+        `ATENÇÃO: deseja excluir definitivamente esta solicitação?\n\n` +
+        `Protocolo: ${reserva.protocol}\n` +
+        `Passageiro: ${reserva.passenger_name}\n\n` +
+        `Essa ação apagará o registro do banco de dados e não poderá ser desfeita.`
+      );
+
+      if(!confirmar) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Excluindo...';
+
+      const {data,error} = await supabase!.from('bookings')
+        .delete()
+        .eq('id',id)
+        .select('id');
+
+      if(error || !data?.length){
+        f.textContent = 'Não foi possível excluir. Verifique a permissão administrativa e tente novamente.';
+        f.className = 'feedback error';
+        btn.disabled = false;
+        btn.textContent = 'Excluir';
+        return;
+      }
+
+      f.textContent = `Solicitação ${reserva.protocol} excluída definitivamente.`;
+      f.className = 'feedback success';
+
+      await renderAdmin();
     })
   );
 
