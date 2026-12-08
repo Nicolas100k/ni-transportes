@@ -521,6 +521,9 @@ async function renderAdmin(){
                   style="width:100px;"
                 >
                 <button class="save-fare" data-save-fare="${esc(b.id)}">Salvar</button>
+                ${b.status === 'pending' ? `
+                  <button class="send-quote" data-send-quote="${esc(b.id)}">Enviar cotação</button>
+                ` : ''}
               </td>
 
               <td>${esc(statusNames[b.status]||b.status)}</td>
@@ -616,6 +619,110 @@ async function renderAdmin(){
     })
   );
 
+  // Enviar cotação pelo WhatsApp
+  box.querySelectorAll<HTMLButtonElement>('[data-send-quote]').forEach(btn=>
+    btn.addEventListener('click',async()=>{
+      const id = btn.dataset.sendQuote!;
+      const reserva = reservas.find((b:any)=>b.id === id);
+
+      const distanciaInput = box.querySelector<HTMLInputElement>(
+        `[data-distance="${id}"]`
+      )!;
+      const valorInput = box.querySelector<HTMLInputElement>(
+        `[data-fare="${id}"]`
+      )!;
+
+      const distanciaTexto = distanciaInput.value.trim();
+      const valorTexto = valorInput.value.trim();
+
+      const distancia = Number(distanciaTexto);
+      const valor = Number(valorTexto);
+
+      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+      if(
+        !reserva ||
+        !distanciaTexto ||
+        !valorTexto ||
+        !Number.isFinite(distancia) ||
+        !Number.isFinite(valor) ||
+        distancia < 0 ||
+        valor < 0
+      ){
+        f.textContent = 'Preencha uma distância e um valor válidos antes de enviar a cotação.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      let telefone = String(reserva.phone).replace(/\D/g,'');
+
+      if(!telefone.startsWith('55')){
+        telefone = '55' + telefone;
+      }
+
+      const mensagem = `Olá, ${reserva.passenger_name}!
+
+Aqui é da NI Transportes. Preparamos a cotação da sua viagem:
+
+Protocolo: ${reserva.protocol}
+Origem: ${reserva.origin}
+Destino: ${reserva.destination}
+Data: ${reserva.travel_date}
+Horário: ${reserva.travel_time}
+Distância: ${distancia.toLocaleString('pt-BR')} km
+
+VALOR DA VIAGEM: ${valor.toLocaleString('pt-BR',{
+        style:'currency',
+        currency:'BRL'
+      })}
+
+Você deseja confirmar essa viagem?
+
+Responda:
+SIM, ACEITO
+ou
+NÃO, OBRIGADO
+
+NI TRANSPORTES
+VIAGENS • EVENTOS • PARTICULAR`;
+
+      // Abrir o WhatsApp antes de aguardar o salvamento
+      const janela = window.open('about:blank','_blank');
+
+      if(!janela){
+        f.textContent = 'Permita pop-ups no navegador para abrir o WhatsApp.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Preparando...';
+
+      const {error} = await supabase!.from('bookings')
+        .update({
+          distance_km: distancia,
+          fare_amount: valor
+        })
+        .eq('id',id);
+
+      btn.disabled = false;
+      btn.textContent = 'Enviar cotação';
+
+      if(error){
+        janela.close();
+        f.textContent = 'Não foi possível salvar a cotação. Tente novamente.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      janela.location.href =
+        `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+
+      f.textContent = 'Cotação preparada no WhatsApp. Confira os dados e envie a mensagem ao passageiro.';
+      f.className = 'feedback success';
+    })
+  );
+
   // Atualizar status da reserva
   box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
     btn.addEventListener('click',async()=>{
@@ -625,11 +732,6 @@ async function renderAdmin(){
       )!;
 
       const novoStatus = select.value;
-      const reserva = reservas.find((b:any)=>b.id === id);
-
-      const janela = novoStatus === 'approved'
-        ? window.open('about:blank','_blank')
-        : null;
 
       const {error} = await supabase!.from('bookings')
         .update({status:novoStatus})
@@ -638,7 +740,6 @@ async function renderAdmin(){
       const f = box.querySelector<HTMLElement>('#admin-feedback')!;
 
       if(error){
-        if(janela) janela.close();
         f.textContent = 'Falha ao atualizar status.';
         f.className = 'feedback error';
         return;
@@ -646,29 +747,6 @@ async function renderAdmin(){
 
       f.textContent = 'Status atualizado.';
       f.className = 'feedback success';
-
-      if(novoStatus === 'approved' && reserva && janela){
-        let telefone = String(reserva.phone).replace(/\D/g,'');
-
-        if(!telefone.startsWith('55')){
-          telefone = '55' + telefone;
-        }
-
-        const mensagem = `Olá, ${reserva.passenger_name}!
-
-Sua solicitação foi aprovada pela NI Transportes!
-
-Protocolo: ${reserva.protocol}
-Origem: ${reserva.origin}
-Destino: ${reserva.destination}
-Data: ${reserva.travel_date}
-Horário: ${reserva.travel_time}
-
-Agradecemos pela preferência!`;
-
-        janela.location.href =
-          `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
-      }
 
       renderAdmin();
     })
