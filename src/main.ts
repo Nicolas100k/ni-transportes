@@ -5,7 +5,7 @@ import './style.css';
 const env = import.meta.env as Record<string,string>;
 const supabaseUrl = env.VITE_SUPABASE_URL || '';
 const supabaseKey = env.VITE_SUPABASE_ANON_KEY || '';
-const whatsapp = (env.VITE_WHATSAPP || '5519998317385').replace(/\D/g,'');
+const whatsapp = (env.VITE_WHATSAPP || '5519995971739').replace(/\D/g,'');
 const configured = Boolean(supabaseUrl && supabaseKey && supabaseUrl.startsWith('https://'));
 const supabase: SupabaseClient | null = configured ? createClient(supabaseUrl,supabaseKey) : null;
 const app = document.querySelector<HTMLDivElement>('#app')!;
