@@ -299,3 +299,38 @@ td select{padding:7px;margin-bottom:5px}
     font-size:18px;
   }
 }
+/* Botão salvar valor da corrida */
+.save-fare {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  min-height: 36px;
+  padding: 8px 18px !important;
+  border: 1px solid #d6a928 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #f5d46b, #d6a928) !important;
+  color: #17130a !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: .3px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 9px rgba(214, 169, 40, .22);
+  transition: all .2s ease;
+}
+
+.save-fare:hover {
+  background: linear-gradient(135deg, #ffe58a, #e4b936) !important;
+  box-shadow: 0 5px 14px rgba(214, 169, 40, .35);
+  transform: translateY(-1px);
+}
+
+.save-fare:active {
+  transform: scale(.97);
+}
+
+.save-fare:focus-visible {
+  outline: 2px solid #f5d46b;
+  outline-offset: 3px;
+}
