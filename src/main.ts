@@ -31,6 +31,18 @@ function statusGroup(status:string):string {
   return status;
 }
 
+function money(value:number):string {
+  return value.toLocaleString('pt-BR',{
+    style:'currency',
+    currency:'BRL',
+    maximumFractionDigits:2
+  });
+}
+
+function monthKey(date:Date):string {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+}
+
 function shell(){
   app.innerHTML = `
 <header>
@@ -337,10 +349,11 @@ async function lookupBooking(e:Event){
 
   const b = data[0];
   const status = statusGroup(b.status);
+  const statusClass = status === 'approved' ? 'approved' : status === 'cancelled' ? 'cancelled' : 'pending';
 
   out.innerHTML = `<div class="status-card">
     <small>${esc(b.protocol)}</small>
-    <h3>${esc(statusNames[status]||status)}</h3>
+    <h3><span class="ni-status ${statusClass}">${esc(statusNames[status]||status)}</span></h3>
     <p>${esc(b.service_type)} • ${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</p>
     <span>O status será atualizado pela equipe da Ni Transportes.</span>
   </div>`;
@@ -402,8 +415,9 @@ async function renderAdmin(){
     return;
   }
 
+  // Carrega os registros para calcular os indicadores e gráficos com o histórico completo.
   const {data:rows,error} = await supabase.from('bookings')
-    .select('*').order('created_at',{ascending:false}).limit(100);
+    .select('*').order('created_at',{ascending:false});
 
   if(error){
     box.innerHTML = '<p class="feedback error">Erro ao carregar solicitações.</p>';
@@ -412,6 +426,44 @@ async function renderAdmin(){
 
   const reservas = rows || [];
   const agora = new Date();
+  const inicioMes = new Date(agora.getFullYear(),agora.getMonth(),1);
+  const inicioAno = new Date(agora.getFullYear(),0,1);
+  const inicioDozeMeses = new Date(agora.getFullYear(),agora.getMonth()-11,1);
+
+  const reservasMes = reservas.filter((b:any)=>{
+    const criada = new Date(b.created_at);
+    return criada >= inicioMes && criada <= agora;
+  });
+
+  const reservasUltimos12 = reservas.filter((b:any)=>{
+    const criada = new Date(b.created_at);
+    return criada >= inicioDozeMeses && criada <= agora;
+  });
+
+  const aprovadasMes = reservasMes.filter((b:any)=>statusGroup(b.status)==='approved');
+  const canceladasMes = reservasMes.filter((b:any)=>statusGroup(b.status)==='cancelled');
+  const respostasValidasMes = reservasMes.filter((b:any)=>
+    b.quote_response === 'accepted' || b.quote_response === 'rejected'
+  );
+  const aceitasMes = respostasValidasMes.filter((b:any)=>b.quote_response==='accepted');
+
+  const faturamentoMes = aprovadasMes.reduce((total:number,b:any)=>
+    total + Number(b.fare_amount || 0),0
+  );
+
+  const taxaAprovacao = respostasValidasMes.length
+    ? Math.round((aceitasMes.length / respostasValidasMes.length)*100)
+    : 0;
+
+  const taxaCancelamento = reservasMes.length
+    ? Math.round((canceladasMes.length / reservasMes.length)*100)
+    : 0;
+
+  const clientesAtivos = new Set(
+    reservasUltimos12.map((b:any)=>String(b.phone||'').replace(/\D/g,'')).filter(Boolean)
+  ).size;
+
+  const viagensAndamento = reservas.filter((b:any)=>b.status==='in_progress').length;
 
   const contar = (status:string) =>
     reservas.filter((b:any)=>statusGroup(b.status) === status).length;
@@ -421,164 +473,424 @@ async function renderAdmin(){
     return statusGroup(b.status) === 'approved' && dataViagem >= agora;
   }).length;
 
+  // Monta os últimos 12 meses para os gráficos.
+  const meses = Array.from({length:12},(_,i)=>{
+    const data = new Date(agora.getFullYear(),agora.getMonth()-11+i,1);
+    return {
+      key:monthKey(data),
+      label:data.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),
+      reservas:0,
+      receita:0
+    };
+  });
+
+  const mapaMeses = new Map(meses.map(m=>[m.key,m]));
+
+  reservas.forEach((b:any)=>{
+    const criada = new Date(b.created_at);
+    const mes = mapaMeses.get(monthKey(criada));
+    if(!mes) return;
+
+    mes.reservas += 1;
+
+    if(statusGroup(b.status)==='approved'){
+      mes.receita += Number(b.fare_amount || 0);
+    }
+  });
+
+  const maxReservas = Math.max(1,...meses.map(m=>m.reservas));
+  const maxReceita = Math.max(1,...meses.map(m=>m.receita));
+
+  const servicosMap = new Map<string,number>();
+  reservasUltimos12.forEach((b:any)=>{
+    const nome = String(b.service_type || 'Não informado');
+    servicosMap.set(nome,(servicosMap.get(nome)||0)+1);
+  });
+
+  const servicos = [...servicosMap.entries()]
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,5);
+
+  const maxServicos = Math.max(1,...servicos.map(s=>s[1]));
+
+  const graficoReservas = meses.map(m=>`
+    <div class="ni-chart-row">
+      <span class="ni-chart-label">${esc(m.label)}</span>
+      <div class="ni-chart-track">
+        <div class="ni-chart-bar" style="width:${(m.reservas/maxReservas)*100}%"></div>
+      </div>
+      <strong>${m.reservas}</strong>
+    </div>
+  `).join('');
+
+  const graficoReceita = meses.map(m=>`
+    <div class="ni-chart-row">
+      <span class="ni-chart-label">${esc(m.label)}</span>
+      <div class="ni-chart-track">
+        <div class="ni-chart-bar revenue" style="width:${(m.receita/maxReceita)*100}%"></div>
+      </div>
+      <strong>${money(m.receita)}</strong>
+    </div>
+  `).join('');
+
+  const graficoServicos = servicos.map(([nome,total])=>`
+    <div class="ni-chart-row service-row">
+      <span class="ni-service-label">${esc(nome)}</span>
+      <div class="ni-chart-track">
+        <div class="ni-chart-bar service" style="width:${(total/maxServicos)*100}%"></div>
+      </div>
+      <strong>${total}</strong>
+    </div>
+  `).join('') || '<p class="ni-empty">Ainda não há dados suficientes.</p>';
+
+  // Identidade visual do dashboard: preto, dourado e indicadores coloridos.
+  const dashboardStyles = `
+    <style>
+      .ni-dashboard{color:#f4f0e6}
+      .ni-dashboard *{box-sizing:border-box}
+      .ni-admin-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:24px 0 14px}
+      .ni-admin-heading h3{margin:0;color:#f2d58a;font-size:20px}
+      .ni-admin-subtitle{color:#aaa;font-size:12px;margin-top:5px}
+      .ni-admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+      .ni-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0 24px}
+      .ni-metric{position:relative;overflow:hidden;background:linear-gradient(145deg,#202020,#111);border:1px solid #393328;border-radius:14px;padding:18px;min-height:132px;box-shadow:0 8px 22px #0003}
+      .ni-metric:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-35px;top:-35px;background:#d7b66b12}
+      .ni-metric-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .ni-metric-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#d7b66b18;font-size:20px}
+      .ni-metric-label{font-size:12px;color:#b9b3a5;letter-spacing:.3px}
+      .ni-metric-value{font-size:26px;font-weight:750;color:#f3d58b;margin-top:14px;line-height:1.2}
+      .ni-metric-note{font-size:11px;color:#96918a;margin-top:6px}
+      .ni-metric.green .ni-metric-value{color:#77d69a}
+      .ni-metric.red .ni-metric-value{color:#ff8585}
+      .ni-metric.blue .ni-metric-value{color:#83baff}
+      .ni-metric.purple .ni-metric-value{color:#c5a5ff}
+      .ni-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 28px}
+      .ni-chart-card{background:#171717;border:1px solid #393328;border-radius:14px;padding:18px;min-width:0}
+      .ni-chart-card.wide{grid-column:1/-1}
+      .ni-chart-card h4{margin:0 0 5px;color:#f0d48a;font-size:15px}
+      .ni-chart-description{color:#96918a;font-size:11px;margin-bottom:18px}
+      .ni-chart-row{display:grid;grid-template-columns:34px minmax(30px,1fr) auto;align-items:center;gap:9px;margin:11px 0;font-size:11px}
+      .ni-chart-label{color:#aaa;text-transform:capitalize}
+      .ni-chart-track{height:10px;border-radius:20px;background:#303030;overflow:hidden}
+      .ni-chart-bar{height:100%;min-width:0;border-radius:20px;background:linear-gradient(90deg,#987334,#e7c979)}
+      .ni-chart-bar.revenue{background:linear-gradient(90deg,#277b56,#70d39c)}
+      .ni-chart-bar.service{background:linear-gradient(90deg,#67518e,#b99be9)}
+      .ni-chart-row strong{font-size:11px;color:#eee;text-align:right;white-space:nowrap}
+      .ni-service-label{color:#c7c0b2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .ni-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:30px;font-size:11px;font-weight:700;white-space:nowrap}
+      .ni-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+      .ni-status.pending{background:#8a6b251f;color:#f0c65e;border:1px solid #8a6b2566}
+      .ni-status.approved{background:#247a4522;color:#79d99b;border:1px solid #247a4566}
+      .ni-status.cancelled{background:#a52d2d22;color:#ff8585;border:1px solid #a52d2d66}
+      .ni-table-status{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+      .ni-empty{color:#999;font-size:13px}
+      .ni-period-note{color:#888;font-size:11px;margin-top:8px}
+      .ni-dashboard .table-wrap{overflow-x:auto}
+      .ni-dashboard table{min-width:1050px}
+      .ni-dashboard th{white-space:nowrap}
+      @media(max-width:700px){
+        .ni-charts{grid-template-columns:1fr}
+        .ni-chart-card.wide{grid-column:auto}
+        .ni-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+        .ni-metric{padding:13px;min-height:120px}
+        .ni-metric-value{font-size:21px}
+        .ni-metric-label{font-size:11px}
+      }
+      @media(max-width:390px){
+        .ni-metrics{grid-template-columns:1fr 1fr}
+        .ni-metric-value{font-size:18px}
+      }
+    </style>
+  `;
+
   box.innerHTML = `
-    <div class="admin-top">
-      <span>Olá, ${esc(profile.full_name||user.email)}</span>
-      <button class="btn outline" id="logout">Sair</button>
-      <button class="btn outline" id="refresh-admin">Atualizar painel</button>
-    </div>
-
-    <h3>Resumo das reservas</h3>
-
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0;">
-      <div class="card">
-        <h3>${contar('pending')}</h3>
-        <p>Em cotação</p>
+    ${dashboardStyles}
+    <div class="ni-dashboard">
+      <div class="admin-top">
+        <span>Olá, ${esc(profile.full_name||user.email)}</span>
+        <div class="ni-admin-actions">
+          <button class="btn outline" id="refresh-admin">Atualizar painel</button>
+          <button class="btn outline" id="logout">Sair</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h3>${contar('approved')}</h3>
-        <p>Aprovadas</p>
+      <div class="ni-admin-heading">
+        <div>
+          <h3>Visão geral do negócio</h3>
+          <div class="ni-admin-subtitle">Indicadores atualizados com os registros do sistema</div>
+        </div>
+        <span class="ni-period-note">Referência: ${agora.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span>
       </div>
 
-      <div class="card">
-        <h3>${contar('cancelled')}</h3>
-        <p>Canceladas</p>
+      <div class="ni-metrics">
+        <div class="ni-metric">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Reservas do mês</span>
+            <span class="ni-metric-icon">📅</span>
+          </div>
+          <div class="ni-metric-value">${reservasMes.length}</div>
+          <div class="ni-metric-note">Solicitações recebidas neste mês</div>
+        </div>
+
+        <div class="ni-metric green">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Faturamento estimado</span>
+            <span class="ni-metric-icon">💰</span>
+          </div>
+          <div class="ni-metric-value">${money(faturamentoMes)}</div>
+          <div class="ni-metric-note">Cotações aprovadas criadas neste mês</div>
+        </div>
+
+        <div class="ni-metric green">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Taxa de aprovação</span>
+            <span class="ni-metric-icon">✅</span>
+          </div>
+          <div class="ni-metric-value">${taxaAprovacao}%</div>
+          <div class="ni-metric-note">${aceitasMes.length} aceitas de ${respostasValidasMes.length} respostas</div>
+        </div>
+
+        <div class="ni-metric red">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Cancelamentos</span>
+            <span class="ni-metric-icon">❌</span>
+          </div>
+          <div class="ni-metric-value">${taxaCancelamento}%</div>
+          <div class="ni-metric-note">${canceladasMes.length} canceladas neste mês</div>
+        </div>
+
+        <div class="ni-metric blue">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Viagens em andamento</span>
+            <span class="ni-metric-icon">🚗</span>
+          </div>
+          <div class="ni-metric-value">${viagensAndamento}</div>
+          <div class="ni-metric-note">${proximas} próximas viagens aprovadas</div>
+        </div>
+
+        <div class="ni-metric purple">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Clientes ativos</span>
+            <span class="ni-metric-icon">👥</span>
+          </div>
+          <div class="ni-metric-value">${clientesAtivos}</div>
+          <div class="ni-metric-note">Clientes únicos nos últimos 12 meses</div>
+        </div>
       </div>
 
-      <div class="card">
-        <h3>${proximas}</h3>
-        <p>Próximas viagens</p>
+      <div class="ni-admin-heading">
+        <div>
+          <h3>Desempenho</h3>
+          <div class="ni-admin-subtitle">Acompanhamento dos últimos 12 meses</div>
+        </div>
       </div>
-    </div>
 
-    <h3>Solicitações de viagens</h3>
+      <div class="ni-charts">
+        <div class="ni-chart-card">
+          <h4>📅 Reservas por mês</h4>
+          <div class="ni-chart-description">Quantidade de solicitações recebidas</div>
+          ${graficoReservas}
+        </div>
 
-    <label style="display:block;margin:12px 0;">
-      Filtrar reservas:
-      <select id="booking-filter">
-        <option value="all">Todas as reservas</option>
-        <option value="pending">Em cotação</option>
-        <option value="approved">Aprovadas</option>
-        <option value="cancelled">Canceladas</option>
-        <option value="upcoming">Próximas viagens</option>
-      </select>
-    </label>
+        <div class="ni-chart-card">
+          <h4>💰 Receita por mês</h4>
+          <div class="ni-chart-description">Valores das viagens aprovadas por mês de solicitação</div>
+          ${graficoReceita}
+        </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Protocolo / Passageiro</th>
-            <th>Trajeto</th>
-            <th>Data</th>
-            <th>Distância (km)</th>
-            <th>Valor (R$)</th>
-            <th>Status</th>
-            <th>Resposta da cotação</th>
-            <th>Atualizar</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
+        <div class="ni-chart-card wide">
+          <h4>🚘 Serviços mais solicitados</h4>
+          <div class="ni-chart-description">Distribuição dos serviços recebidos nos últimos 12 meses</div>
+          ${graficoServicos}
+        </div>
+      </div>
 
-        <tbody>
-          ${reservas.map((b:any)=>{
-            const resposta = b.quote_response === 'accepted'
-              ? 'Cliente aceitou'
-              : b.quote_response === 'rejected'
-                ? 'Cliente recusou'
-                : 'Aguardando resposta';
+      <div class="ni-admin-heading">
+        <div>
+          <h3>Resumo operacional</h3>
+          <div class="ni-admin-subtitle">Situação atual de todas as solicitações</div>
+        </div>
+      </div>
 
-            const dataResposta = b.quote_responded_at
-              ? new Date(b.quote_responded_at).toLocaleString('pt-BR')
-              : '';
+      <div class="ni-metrics">
+        <div class="ni-metric">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Em cotação</span>
+            <span class="ni-metric-icon">🟡</span>
+          </div>
+          <div class="ni-metric-value">${contar('pending')}</div>
+          <div class="ni-metric-note">Aguardando decisão do passageiro</div>
+        </div>
+        <div class="ni-metric green">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Aprovadas</span>
+            <span class="ni-metric-icon">🟢</span>
+          </div>
+          <div class="ni-metric-value">${contar('approved')}</div>
+          <div class="ni-metric-note">Viagens confirmadas</div>
+        </div>
+        <div class="ni-metric red">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Canceladas</span>
+            <span class="ni-metric-icon">🔴</span>
+          </div>
+          <div class="ni-metric-value">${contar('cancelled')}</div>
+          <div class="ni-metric-note">Solicitações canceladas</div>
+        </div>
+        <div class="ni-metric blue">
+          <div class="ni-metric-top">
+            <span class="ni-metric-label">Próximas viagens</span>
+            <span class="ni-metric-icon">🚗</span>
+          </div>
+          <div class="ni-metric-value">${proximas}</div>
+          <div class="ni-metric-note">Viagens aprovadas com data futura</div>
+        </div>
+      </div>
 
-            const grupoStatus = statusGroup(b.status);
+      <div class="ni-admin-heading">
+        <div>
+          <h3>Solicitações de viagens</h3>
+          <div class="ni-admin-subtitle">Gerencie cotações, valores, confirmações e exclusões</div>
+        </div>
+      </div>
 
-            const botaoConfirmar =
-              b.quote_response === 'accepted' && grupoStatus === 'pending'
-                ? `<button class="confirm-booking" data-confirm-booking="${esc(b.id)}">Confirmar viagem</button>`
+      <label style="display:block;margin:12px 0;">
+        Filtrar reservas:
+        <select id="booking-filter">
+          <option value="all">Todas as reservas</option>
+          <option value="pending">Em cotação</option>
+          <option value="approved">Aprovadas</option>
+          <option value="cancelled">Canceladas</option>
+          <option value="upcoming">Próximas viagens</option>
+        </select>
+      </label>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocolo / Passageiro</th>
+              <th>Trajeto</th>
+              <th>Data</th>
+              <th>Distância (km)</th>
+              <th>Valor (R$)</th>
+              <th>Status</th>
+              <th>Resposta da cotação</th>
+              <th>Atualizar</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${reservas.map((b:any)=>{
+              const resposta = b.quote_response === 'accepted'
+                ? 'Cliente aceitou'
+                : b.quote_response === 'rejected'
+                  ? 'Cliente recusou'
+                  : 'Aguardando resposta';
+
+              const dataResposta = b.quote_responded_at
+                ? new Date(b.quote_responded_at).toLocaleString('pt-BR')
                 : '';
 
-            return `
-            <tr
-              data-row-status="${esc(grupoStatus)}"
-              data-row-upcoming="${grupoStatus === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
-            >
-              <td>
-                <b>${esc(b.protocol)}</b><br>
-                ${esc(b.passenger_name)}<br>
-                <small>${esc(b.phone)}</small>
-              </td>
+              const grupoStatus = statusGroup(b.status);
+              const statusClass = grupoStatus === 'approved'
+                ? 'approved'
+                : grupoStatus === 'cancelled'
+                  ? 'cancelled'
+                  : 'pending';
 
-              <td>
-                ${esc(b.origin)} → ${esc(b.destination)}<br>
-                <small>${esc(b.service_type)}</small>
-              </td>
+              const botaoConfirmar =
+                b.quote_response === 'accepted' && grupoStatus === 'pending'
+                  ? `<button class="confirm-booking" data-confirm-booking="${esc(b.id)}">Confirmar viagem</button>`
+                  : '';
 
-              <td>${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td>
+              return `
+              <tr
+                data-row-status="${esc(grupoStatus)}"
+                data-row-upcoming="${grupoStatus === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
+              >
+                <td>
+                  <b>${esc(b.protocol)}</b><br>
+                  ${esc(b.passenger_name)}<br>
+                  <small>${esc(b.phone)}</small>
+                </td>
 
-              <td>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value="${b.distance_km ?? ''}"
-                  data-distance="${esc(b.id)}"
-                  placeholder="Km"
-                  style="width:90px;"
-                >
-              </td>
+                <td>
+                  ${esc(b.origin)} → ${esc(b.destination)}<br>
+                  <small>${esc(b.service_type)}</small>
+                </td>
 
-              <td>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value="${b.fare_amount ?? ''}"
-                  data-fare="${esc(b.id)}"
-                  placeholder="R$"
-                  style="width:100px;"
-                >
-                <button class="save-fare" data-save-fare="${esc(b.id)}">Salvar</button>
-                ${b.status === 'pending' ? `
-                  <button class="send-quote" data-send-quote="${esc(b.id)}">Enviar cotação</button>
-                ` : ''}
-              </td>
+                <td>${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td>
 
-              <td>${esc(statusNames[grupoStatus]||grupoStatus)}</td>
+                <td>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value="${b.distance_km ?? ''}"
+                    data-distance="${esc(b.id)}"
+                    placeholder="Km"
+                    style="width:90px;"
+                  >
+                </td>
 
-              <td>
-                <strong>${resposta}</strong>
-                ${dataResposta ? `<br><small>${esc(dataResposta)}</small>` : ''}
-                ${botaoConfirmar}
-              </td>
+                <td>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value="${b.fare_amount ?? ''}"
+                    data-fare="${esc(b.id)}"
+                    placeholder="R$"
+                    style="width:100px;"
+                  >
+                  <button class="save-fare" data-save-fare="${esc(b.id)}">Salvar</button>
+                  ${b.status === 'pending' ? `
+                    <button class="send-quote" data-send-quote="${esc(b.id)}">Enviar cotação</button>
+                  ` : ''}
+                </td>
 
-              <td>
-                <select data-status="${esc(b.id)}">
-                  <option value="pending" ${grupoStatus==='pending'?'selected':''}>Em cotação</option>
-                  <option value="approved" ${grupoStatus==='approved'?'selected':''}>Aprovada</option>
-                  <option value="cancelled" ${grupoStatus==='cancelled'?'selected':''}>Cancelada</option>
-                </select>
-                <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
-              </td>
+                <td>
+                  <div class="ni-table-status">
+                    <span class="ni-status ${statusClass}">${esc(statusNames[grupoStatus]||grupoStatus)}</span>
+                    ${b.status === 'in_progress' ? '<small>Em andamento</small>' : ''}
+                    ${b.status === 'completed' ? '<small>Concluída</small>' : ''}
+                  </div>
+                </td>
 
-              <td>
-                <button
-                  class="delete-booking"
-                  data-delete-booking="${esc(b.id)}"
-                  style="background:#a32626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;"
-                >
-                  Excluir
-                </button>
-              </td>
-            </tr>
-          `}).join('') || '<tr><td colspan="9">Nenhuma solicitação.</td></tr>'}
-        </tbody>
-      </table>
+                <td>
+                  <strong>${resposta}</strong>
+                  ${dataResposta ? `<br><small>${esc(dataResposta)}</small>` : ''}
+                  ${botaoConfirmar}
+                </td>
+
+                <td>
+                  <select data-status="${esc(b.id)}">
+                    <option value="pending" ${grupoStatus==='pending'?'selected':''}>Em cotação</option>
+                    <option value="approved" ${grupoStatus==='approved'?'selected':''}>Aprovada</option>
+                    <option value="cancelled" ${grupoStatus==='cancelled'?'selected':''}>Cancelada</option>
+                  </select>
+                  <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
+                </td>
+
+                <td>
+                  <button
+                    class="delete-booking"
+                    data-delete-booking="${esc(b.id)}"
+                    style="background:#a32626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;"
+                  >
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            `}).join('') || '<tr><td colspan="9">Nenhuma solicitação.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div id="admin-feedback" class="feedback"></div>
     </div>
-
-    <div id="admin-feedback" class="feedback"></div>
   `;
 
   box.querySelector('#logout')!.addEventListener('click',async()=>{
@@ -771,7 +1083,6 @@ ${recusarUrl.toString()}
 NI TRANSPORTES
 VIAGENS • EVENTOS • PARTICULAR`;
 
-      // Abrir o WhatsApp antes de aguardar o salvamento
       const janela = window.open('about:blank','_blank');
 
       if(!janela){
