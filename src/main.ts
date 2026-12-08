@@ -233,7 +233,7 @@ function shell(){
 <footer>
   <div class="wrap foot">
     <div><b>NI TRANSPORTES</b><br>Viagens • Eventos • Transporte particular</div>
-    <div>WhatsApp: (19) 99831-7385<br>Campinas e região • Mediante agendamento</div>
+    <div>WhatsApp: (19) 99597-1739<br>Campinas e região • Mediante agendamento</div>
     <div>© ${new Date().getFullYear()} Ni Transportes</div>
   </div>
 </footer>
