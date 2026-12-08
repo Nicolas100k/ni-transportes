@@ -419,6 +419,7 @@ async function renderAdmin(){
     <div class="admin-top">
       <span>Olá, ${esc(profile.full_name||user.email)}</span>
       <button class="btn outline" id="logout">Sair</button>
+      <button class="btn outline" id="refresh-admin">Atualizar painel</button>
     </div>
 
     <h3>Resumo das reservas</h3>
@@ -475,12 +476,24 @@ async function renderAdmin(){
             <th>Distância (km)</th>
             <th>Valor (R$)</th>
             <th>Status</th>
+            <th>Resposta da cotação</th>
             <th>Atualizar</th>
           </tr>
         </thead>
 
         <tbody>
-          ${reservas.map((b:any)=>`
+          ${reservas.map((b:any)=>{
+            const resposta = b.quote_response === 'accepted'
+              ? 'Aceitou'
+              : b.quote_response === 'rejected'
+                ? 'Recusou'
+                : 'Sem resposta';
+
+            const dataResposta = b.quote_responded_at
+              ? new Date(b.quote_responded_at).toLocaleString('pt-BR')
+              : '';
+
+            return `
             <tr
               data-row-status="${esc(b.status)}"
               data-row-upcoming="${b.status === 'approved' && new Date(`${b.travel_date}T${b.travel_time}`) >= agora ? 'yes' : 'no'}"
@@ -529,6 +542,11 @@ async function renderAdmin(){
               <td>${esc(statusNames[b.status]||b.status)}</td>
 
               <td>
+                <strong>${resposta}</strong>
+                ${dataResposta ? `<br><small>${esc(dataResposta)}</small>` : ''}
+              </td>
+
+              <td>
                 <select data-status="${esc(b.id)}">
                   ${Object.entries(statusNames).map(([k,v])=>`
                     <option value="${k}" ${b.status===k?'selected':''}>${v}</option>
@@ -537,7 +555,7 @@ async function renderAdmin(){
                 <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
               </td>
             </tr>
-          `).join('') || '<tr><td colspan="7">Nenhuma solicitação.</td></tr>'}
+          `}).join('') || '<tr><td colspan="8">Nenhuma solicitação.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -547,6 +565,10 @@ async function renderAdmin(){
 
   box.querySelector('#logout')!.addEventListener('click',async()=>{
     await supabase!.auth.signOut();
+    renderAdmin();
+  });
+
+  box.querySelector('#refresh-admin')!.addEventListener('click',()=>{
     renderAdmin();
   });
 
@@ -619,7 +641,7 @@ async function renderAdmin(){
     })
   );
 
-  // Enviar cotação pelo WhatsApp
+  // Enviar cotação com links para aceitar ou recusar
   box.querySelectorAll<HTMLButtonElement>('[data-send-quote]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.sendQuote!;
@@ -660,6 +682,18 @@ async function renderAdmin(){
         telefone = '55' + telefone;
       }
 
+      const token = crypto.randomUUID();
+
+      const baseUrl = window.location.origin + window.location.pathname;
+
+      const aceitarUrl = new URL(baseUrl);
+      aceitarUrl.searchParams.set('cotacao',token);
+      aceitarUrl.searchParams.set('resposta','aceitar');
+
+      const recusarUrl = new URL(baseUrl);
+      recusarUrl.searchParams.set('cotacao',token);
+      recusarUrl.searchParams.set('resposta','recusar');
+
       const mensagem = `Olá, ${reserva.passenger_name}!
 
 Aqui é da NI Transportes. Preparamos a cotação da sua viagem:
@@ -676,12 +710,13 @@ VALOR DA VIAGEM: ${valor.toLocaleString('pt-BR',{
         currency:'BRL'
       })}
 
-Você deseja confirmar essa viagem?
+Para responder à cotação, clique em uma das opções:
 
-Responda:
-SIM, ACEITO
-ou
-NÃO, OBRIGADO
+ACEITAR VIAGEM:
+${aceitarUrl.toString()}
+
+RECUSAR VIAGEM:
+${recusarUrl.toString()}
 
 NI TRANSPORTES
 VIAGENS • EVENTOS • PARTICULAR`;
@@ -701,9 +736,13 @@ VIAGENS • EVENTOS • PARTICULAR`;
       const {error} = await supabase!.from('bookings')
         .update({
           distance_km: distancia,
-          fare_amount: valor
+          fare_amount: valor,
+          quote_token: token,
+          quote_response: null,
+          quote_responded_at: null
         })
-        .eq('id',id);
+        .eq('id',id)
+        .eq('status','pending');
 
       btn.disabled = false;
       btn.textContent = 'Enviar cotação';
@@ -723,7 +762,7 @@ VIAGENS • EVENTOS • PARTICULAR`;
     })
   );
 
-  // Atualizar status da reserva
+  // Atualizar status da reserva manualmente
   box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.save!;
@@ -753,7 +792,73 @@ VIAGENS • EVENTOS • PARTICULAR`;
   );
 }
 
+// Processar resposta do passageiro pelo link recebido no WhatsApp
+async function respondToQuoteFromLink(){
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('cotacao');
+  const resposta = params.get('resposta');
+
+  if(!token || !resposta) return;
+
+  // Evita manter os parâmetros na barra de endereço
+  window.history.replaceState({},'',window.location.pathname);
+
+  if(!supabase){
+    app.innerHTML = `
+      <main class="wrap" style="padding:60px 20px;text-align:center;">
+        <h2>Não foi possível registrar sua resposta</h2>
+        <p>O sistema está temporariamente indisponível. Entre em contato com a NI Transportes pelo WhatsApp.</p>
+      </main>`;
+    return;
+  }
+
+  if(resposta !== 'aceitar' && resposta !== 'recusar'){
+    app.innerHTML = `
+      <main class="wrap" style="padding:60px 20px;text-align:center;">
+        <h2>Link inválido</h2>
+        <p>Não foi possível identificar sua resposta à cotação.</p>
+      </main>`;
+    return;
+  }
+
+  app.innerHTML = `
+    <main class="wrap" style="padding:60px 20px;text-align:center;">
+      <h2>Registrando sua resposta...</h2>
+      <p>Aguarde um instante.</p>
+    </main>`;
+
+  const {data,error} = await supabase.rpc('respond_to_quote',{
+    p_token:token,
+    p_response:resposta === 'aceitar' ? 'accepted' : 'rejected'
+  });
+
+  if(error || data === 'not_available'){
+    app.innerHTML = `
+      <main class="wrap" style="padding:60px 20px;text-align:center;">
+        <h2>Não foi possível registrar a resposta</h2>
+        <p>Este link pode ser inválido, a cotação pode não estar mais disponível ou uma resposta já foi registrada.</p>
+        <p>Entre em contato com a NI Transportes para confirmar.</p>
+      </main>`;
+    return;
+  }
+
+  const aceitou = data === 'accepted';
+
+  app.innerHTML = `
+    <main class="wrap" style="padding:60px 20px;text-align:center;">
+      <div class="status-card">
+        <h2>${aceitou ? 'Aceitação registrada!' : 'Recusa registrada!'}</h2>
+        <p>${aceitou
+          ? 'Obrigado! Sua aceitação da cotação foi registrada. A NI Transportes entrará em contato para confirmar o agendamento.'
+          : 'Sua recusa da cotação foi registrada. Agradecemos seu retorno.'}
+        </p>
+        <p><strong>NI TRANSPORTES</strong><br>VIAGENS • EVENTOS • PARTICULAR</p>
+      </div>
+    </main>`;
+}
+
 shell();
+void respondToQuoteFromLink();
 
 if(supabase){
   supabase.auth.onAuthStateChange((_event: string,session: {user: {id: string}} | null)=>{
