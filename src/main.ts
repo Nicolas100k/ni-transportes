@@ -472,6 +472,8 @@ async function renderAdmin(){
             <th>Protocolo / Passageiro</th>
             <th>Trajeto</th>
             <th>Data</th>
+            <th>Distância (km)</th>
+            <th>Valor (R$)</th>
             <th>Status</th>
             <th>Atualizar</th>
           </tr>
@@ -496,6 +498,31 @@ async function renderAdmin(){
 
               <td>${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td>
 
+              <td>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="${b.distance_km ?? ''}"
+                  data-distance="${esc(b.id)}"
+                  placeholder="Km"
+                  style="width:90px;"
+                >
+              </td>
+
+              <td>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="${b.fare_amount ?? ''}"
+                  data-fare="${esc(b.id)}"
+                  placeholder="R$"
+                  style="width:100px;"
+                >
+                <button class="save-fare" data-save-fare="${esc(b.id)}">Salvar</button>
+              </td>
+
               <td>${esc(statusNames[b.status]||b.status)}</td>
 
               <td>
@@ -507,7 +534,7 @@ async function renderAdmin(){
                 <button class="save-status" data-save="${esc(b.id)}">Salvar</button>
               </td>
             </tr>
-          `).join('') || '<tr><td colspan="5">Nenhuma solicitação.</td></tr>'}
+          `).join('') || '<tr><td colspan="7">Nenhuma solicitação.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -537,6 +564,59 @@ async function renderAdmin(){
         });
     });
 
+  // Salvar distância e valor da corrida
+  box.querySelectorAll<HTMLButtonElement>('[data-save-fare]').forEach(btn=>
+    btn.addEventListener('click',async()=>{
+      const id = btn.dataset.saveFare!;
+      const distanciaInput = box.querySelector<HTMLInputElement>(
+        `[data-distance="${id}"]`
+      )!;
+      const valorInput = box.querySelector<HTMLInputElement>(
+        `[data-fare="${id}"]`
+      )!;
+
+      const distanciaTexto = distanciaInput.value.trim();
+      const valorTexto = valorInput.value.trim();
+
+      const distancia = distanciaTexto === '' ? null : Number(distanciaTexto);
+      const valor = valorTexto === '' ? null : Number(valorTexto);
+
+      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+      if(
+        (distancia !== null && (!Number.isFinite(distancia) || distancia < 0)) ||
+        (valor !== null && (!Number.isFinite(valor) || valor < 0))
+      ){
+        f.textContent = 'Informe valores válidos. Não utilize números negativos.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      const {error} = await supabase!.from('bookings')
+        .update({
+          distance_km: distancia,
+          fare_amount: valor
+        })
+        .eq('id',id);
+
+      btn.disabled = false;
+      btn.textContent = 'Salvar';
+
+      if(error){
+        f.textContent = 'Não foi possível salvar a distância e o valor. Tente novamente.';
+        f.className = 'feedback error';
+        return;
+      }
+
+      f.textContent = 'Distância e valor salvos com sucesso!';
+      f.className = 'feedback success';
+    })
+  );
+
+  // Atualizar status da reserva
   box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.save!;
