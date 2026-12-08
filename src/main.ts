@@ -69,7 +69,67 @@ async function renderAdmin(){const box=app.querySelector<HTMLElement>('#admin-co
  const {data:profile}=await supabase.from('profiles').select('role,full_name').eq('id',user.id).single();if(profile?.role!=='admin'){await supabase.auth.signOut();box.innerHTML='<p class="feedback error">Este usuário não possui permissão administrativa.</p>';return;}
  const {data:rows,error}=await supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML='<p class="feedback error">Erro ao carregar solicitações.</p>';return;}
  box.innerHTML=`<div class="admin-top"><span>Olá, ${esc(profile.full_name||user.email)}</span><button class="btn outline" id="logout">Sair</button></div><div class="table-wrap"><table><thead><tr><th>Protocolo / Passageiro</th><th>Trajeto</th><th>Data</th><th>Status</th><th>Atualizar</th></tr></thead><tbody>${(rows||[]).map((b:any)=>`<tr><td><b>${esc(b.protocol)}</b><br>${esc(b.passenger_name)}<br><small>${esc(b.phone)}</small></td><td>${esc(b.origin)} → ${esc(b.destination)}<br><small>${esc(b.service_type)}</small></td><td>${new Date(`${b.travel_date}T${b.travel_time}`).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(statusNames[b.status])}</td><td><select data-status="${esc(b.id)}">${Object.entries(statusNames).map(([k,v])=>`<option value="${k}" ${b.status===k?'selected':''}>${v}</option>`).join('')}</select><button class="save-status" data-save="${esc(b.id)}">Salvar</button></td></tr>`).join('')||'<tr><td colspan="5">Nenhuma solicitação.</td></tr>'}</tbody></table></div><div id="admin-feedback" class="feedback"></div>`;
- box.querySelector('#logout')!.addEventListener('click',async()=>{await supabase!.auth.signOut();renderAdmin();});box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>btn.addEventListener('click',async()=>{const id=btn.dataset.save!;const select=box.querySelector<HTMLSelectElement>(`[data-status="${id}"]`)!;const {error}=await supabase!.from('bookings').update({status:select.value}).eq('id',id);const f=box.querySelector<HTMLElement>('#admin-feedback')!;f.textContent=error?'Falha ao atualizar status.':'Status atualizado.';f.className=`feedback ${error?'error':'success'}`;if(!error)renderAdmin();}));
+
+box.querySelector('#logout')!.addEventListener('click',async()=>{
+  await supabase!.auth.signOut();
+  renderAdmin();
+});
+
+box.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(btn=>
+  btn.addEventListener('click',async()=>{
+    const id = btn.dataset.save!;
+    const select = box.querySelector<HTMLSelectElement>(
+      `[data-status="${id}"]`
+    )!;
+    const novoStatus = select.value;
+    const reserva = (rows || []).find((b:any)=>b.id === id);
+
+    const janela = novoStatus === 'approved'
+      ? window.open('about:blank','_blank')
+      : null;
+
+    const {error} = await supabase!.from('bookings')
+      .update({status:novoStatus})
+      .eq('id',id);
+
+    const f = box.querySelector<HTMLElement>('#admin-feedback')!;
+
+    if(error){
+      if(janela) janela.close();
+      f.textContent = 'Falha ao atualizar status.';
+      f.className = 'feedback error';
+      return;
+    }
+
+    f.textContent = 'Status atualizado.';
+    f.className = 'feedback success';
+
+    if(novoStatus === 'approved' && reserva && janela){
+      let telefone = String(reserva.phone).replace(/\D/g,'');
+
+      if(!telefone.startsWith('55')){
+        telefone = '55' + telefone;
+      }
+
+      const mensagem = `Olá, ${reserva.passenger_name}!
+
+Sua solicitação foi aprovada pela NI Transportes!
+
+Protocolo: ${reserva.protocol}
+Origem: ${reserva.origin}
+Destino: ${reserva.destination}
+Data: ${reserva.travel_date}
+Horário: ${reserva.travel_time}
+
+Agradecemos pela preferência!`;
+
+      janela.location.href =
+        `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+    }
+
+    renderAdmin();
+  })
+);
 }
 
 shell();
