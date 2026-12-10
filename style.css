@@ -1,1 +1,135 @@
 :root{--bg:#0b0b0c;--panel:#151516;--gold:#d5b36a;--gold2:#f0d99d;--muted:#a8a8aa;--white:#f7f5ef;--line:#34312a}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,Arial,sans-serif;line-height:1.5}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.wrap{width:min(1100px,92%);margin:auto}header{position:sticky;top:0;z-index:5;background:#0b0b0cf2;border-bottom:1px solid #292929;backdrop-filter:blur(12px)}.nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:900;letter-spacing:2px;color:var(--gold);font-size:20px}.brand small{display:block;color:#eee;font-size:9px;letter-spacing:3px;font-weight:500}.nav nav{display:flex;gap:22px;color:#ddd;font-size:13px}.nav nav a:hover{color:var(--gold)}.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--gold);background:var(--gold);color:#15120b;padding:12px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer}.btn:hover{background:var(--gold2)}.btn.outline{background:transparent;color:var(--gold)}.hero{padding:76px 0 58px;background:radial-gradient(ellipse at 80% 35%,#55452655,transparent 42%),linear-gradient(135deg,#111 0%,#080808 70%)}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:3px;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.04;margin:15px 0}.hero h1 span{color:var(--gold)}.hero p{color:#c2c0bb;max-width:490px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}.car-art{min-height:280px;border:1px solid #4b3d20;border-radius:18px;background:linear-gradient(145deg,#1b1b1c,#090909);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;color:var(--gold)}.glow{position:absolute;width:70%;height:60%;background:#c49d4a30;filter:blur(55px);border-radius:50%}.car-label,.car-art small,.car-silhouette{position:relative}.car-label{font-weight:900;letter-spacing:5px;font-size:19px}.car-label b{color:#fff}.car-art svg{position:relative;width:100%;max-width:530px;filter:drop-shadow(0 24px 18px #000)}.car-art small{letter-spacing:3px;color:#ccc}.trust{border-top:1px solid #302a1e;border-bottom:1px solid #302a1e;background:#111}.trustrow{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:22px 0}.trustrow div{display:flex;flex-direction:column}.trustrow b{font-size:11px;letter-spacing:1px;color:var(--gold)}.trustrow span{font-size:12px;color:#aaa}section{padding:64px 0}.section-title{text-align:center;margin-bottom:30px}.section-title h2{font-size:32px;margin:8px 0}.section-title p{color:#aaa}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{background:var(--panel);border:1px solid #302d26;border-radius:12px;padding:25px}.ico{font-size:28px}.card h3{margin:12px 0 6px}.card p{color:#aaa;font-size:14px;margin:0}.booking{background:#111;border-top:1px solid #29251d;border-bottom:1px solid #29251d}.booking-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:42px;align-items:start}.booking h2{font-size:34px;line-height:1.15}.booking-grid>div>p{color:#aaa}.notice{background:#241f14;border:1px solid #554626;color:#e9d7ad;border-radius:9px;padding:12px 14px;font-size:12px;margin-top:16px}.formbox,.lookup,.adminbox{background:#171718;border:1px solid #34312a;border-radius:12px;padding:22px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.formgrid label,.login label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#ddd}.formgrid .full{grid-column:1/-1}input,select,textarea{width:100%;background:#0e0e0f;border:1px solid #414141;color:#fff;border-radius:7px;padding:11px 12px;min-width:0}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}textarea{min-height:90px;resize:vertical}.full-btn{width:100%}.hint{font-size:11px;color:#999}.feedback{margin-top:12px;font-size:13px}.feedback.error{color:#ffb2a9}.feedback.success{color:#d8c18a}.lookup{max-width:720px;margin:auto;display:grid;grid-template-columns:1fr 1fr auto;gap:10px}.lookup .full{grid-column:1/-1}.status-card{background:#211d14;border:1px solid #69552c;border-radius:10px;padding:15px}.status-card small{color:var(--gold)}.status-card h3{margin:5px 0}.status-card p,.status-card span{font-size:13px;color:#ccc}.admin{background:#101010}.hidden{display:none}.login{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.login label{flex:1;min-width:180px}.admin-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;min-width:760px}td,th{padding:12px 10px;border-bottom:1px solid #343434;text-align:left;vertical-align:top}th{color:var(--gold)}td small{color:#aaa}td select{padding:7px;margin-bottom:5px}.save-status{background:#d5b36a;border:0;border-radius:5px;padding:7px 9px;font-weight:700;cursor:pointer}.foot{padding:28px 0;display:flex;justify-content:space-between;gap:20px;color:#aaa;font-size:12px}.foot b{color:var(--gold);letter-spacing:2px}.wa{position:fixed;right:20px;bottom:20px;background:#d5b36a;color:#15120b;padding:13px 17px;border-radius:30px;font-weight:800;font-size:12px;box-shadow:0 8px 28px #0009;z-index:8}@media(max-width:760px){.nav{padding:12px 0;flex-wrap:wrap}.nav nav{display:none}.hero{padding:52px 0 35px}.hero-grid,.booking-grid{grid-template-columns:1fr}.car-art{min-height:190px}.cards,.trustrow{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.formgrid .full{grid-column:auto}.formbox{padding:17px}.lookup{grid-template-columns:1fr}.lookup .full{grid-column:auto}.hero h1{font-size:43px}section{padding:48px 0}.foot{flex-direction:column}.section-title h2{font-size:27px}}
+
+/* =========================================================
+   NI TRANSPORTES — AJUSTES DA CENTRAL ADMINISTRATIVA
+   Layout responsivo: celular, tablet e desktop
+   ========================================================= */
+
+/* Estrutura da central */
+.ni-admin-app{width:100%;overflow-x:hidden}
+.ni-admin-app main{width:100%;min-width:0}
+.ni-admin-app #admin{width:100%;min-width:0}
+.ni-admin-app #admin .wrap{width:min(1180px,94%);min-width:0}
+.ni-admin-app #admin-content{width:100%;min-width:0;padding:clamp(14px,2.5vw,26px)}
+.ni-admin-app .section-title h2{line-height:1.15}
+.ni-dashboard{width:100%;min-width:0}
+.ni-dashboard button,.ni-trip-card button,.ni-trip-actions button{min-height:42px}
+.ni-admin-app button:focus-visible,.ni-admin-app a:focus-visible,.ni-dashboard select:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+
+/* Login */
+.ni-admin-app .login{width:100%;align-items:end}
+.ni-admin-app .login label{min-width:min(220px,100%)}
+.ni-admin-app .login .btn{min-height:44px}
+
+/* Cabeçalho do painel */
+.ni-dashboard .admin-top{gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #34312a}
+.ni-dashboard .admin-top>span{font-size:14px;color:#eee}
+.ni-dashboard .ni-admin-actions{gap:9px}
+.ni-dashboard .ni-admin-actions .btn{min-height:42px}
+.ni-dashboard .ni-admin-heading{align-items:flex-end}
+.ni-dashboard .ni-admin-heading h3{line-height:1.2}
+
+/* Indicadores e gráficos */
+.ni-dashboard .ni-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ni-dashboard .ni-metric{min-width:0}
+.ni-dashboard .ni-metric-value{overflow-wrap:anywhere}
+.ni-dashboard .ni-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ni-dashboard .ni-chart-card{min-width:0;overflow:hidden}
+.ni-dashboard .ni-chart-row{min-width:0}
+.ni-dashboard .ni-chart-row strong{font-variant-numeric:tabular-nums}
+
+/* Solicitações e tabela */
+.ni-dashboard .table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;border:1px solid #34312a;border-radius:10px}
+.ni-dashboard table{width:100%;min-width:1100px}
+.ni-dashboard th,.ni-dashboard td{padding:12px 10px}
+.ni-dashboard td{overflow-wrap:anywhere}
+.ni-dashboard td select{min-width:130px;min-height:40px}
+.ni-dashboard td button,.ni-dashboard .save-status{min-height:40px}
+.ni-dashboard .ni-receipt-button{min-height:40px}
+.ni-dashboard input,.ni-dashboard select,.ni-dashboard textarea{max-width:100%}
+
+/* Área de rastreamento */
+.ni-trip-list{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.ni-trip-card{min-width:0;background:#171717;border:1px solid #393328;border-radius:14px;padding:18px;margin:12px 0;overflow:hidden}
+.ni-trip-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ni-trip-card h3,.ni-trip-card h4{color:#f0d48a;margin:0 0 10px}
+.ni-trip-muted{color:#aaa;font-size:12px}
+.ni-trip-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.ni-trip-stat{min-width:0;background:#222;border:1px solid #3b3529;border-radius:10px;padding:12px}
+.ni-trip-stat strong{display:block;color:#f0d48a;font-size:18px;overflow-wrap:anywhere}
+.ni-trip-stat span{display:block;color:#aaa;font-size:11px;margin-top:4px}
+.ni-trip-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.ni-trip-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 15px;border:1px solid var(--gold);border-radius:8px;background:var(--gold);color:#15120b;font-weight:800;font-size:13px;cursor:pointer}
+.ni-trip-btn.secondary{background:transparent;color:var(--gold)}
+.ni-trip-btn.danger{background:#6b2929;border-color:#a84b4b;color:#fff}
+.ni-trip-link{display:inline-block;color:#f0d48a;text-decoration:underline;overflow-wrap:anywhere}
+.ni-trip-map{width:100%;min-height:220px;border:1px solid #393328;border-radius:12px;overflow:hidden;background:#111}
+.ni-public-trip{width:min(900px,94%);margin:20px auto;padding:16px}
+
+/* Tablet */
+@media(max-width:900px){
+  .ni-dashboard .ni-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ni-dashboard .ni-charts{grid-template-columns:1fr}
+  .ni-dashboard .ni-chart-card.wide{grid-column:auto}
+}
+
+/* Celular */
+@media(max-width:700px){
+  .ni-admin-app header .wrap{width:94%;min-height:64px!important}
+  .ni-admin-app header .brand{font-size:15px!important;letter-spacing:1.3px!important}
+  .ni-admin-app header .brand small{font-size:8px!important;letter-spacing:1.8px!important}
+  .ni-admin-app header .btn{padding:10px 12px;font-size:11px!important;min-height:40px}
+  .ni-admin-app #admin{padding:22px 0 38px!important}
+  .ni-admin-app #admin .wrap{width:94%}
+  .ni-admin-app #admin .section-title{margin-bottom:16px}
+  .ni-admin-app #admin .section-title h2{font-size:27px!important}
+  .ni-admin-app #admin .section-title p{font-size:13px;line-height:1.45}
+  .ni-admin-app #admin-content{padding:13px;border-radius:10px}
+  .ni-admin-app .login{display:grid;grid-template-columns:1fr;gap:12px}
+  .ni-admin-app .login label{min-width:0;width:100%}
+  .ni-admin-app .login .btn{width:100%}
+  .ni-dashboard .admin-top{align-items:stretch;flex-direction:column}
+  .ni-dashboard .admin-top>span{font-size:13px}
+  .ni-dashboard .ni-admin-actions{display:grid;grid-template-columns:1fr 1fr}
+  .ni-dashboard .ni-admin-actions .btn{width:100%;padding:11px 8px;font-size:12px}
+  .ni-dashboard .ni-admin-heading{align-items:flex-start;flex-direction:column;gap:6px;margin-top:20px}
+  .ni-dashboard .ni-admin-heading h3{font-size:18px}
+  .ni-dashboard .ni-admin-subtitle,.ni-dashboard .ni-period-note{font-size:11px}
+  .ni-dashboard .ni-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 20px}
+  .ni-dashboard .ni-metric{padding:12px;min-height:116px;border-radius:11px}
+  .ni-dashboard .ni-metric-top{align-items:flex-start;gap:6px}
+  .ni-dashboard .ni-metric-icon{width:30px;height:30px;min-width:30px;font-size:16px;border-radius:8px}
+  .ni-dashboard .ni-metric-label{font-size:10px;line-height:1.3}
+  .ni-dashboard .ni-metric-value{font-size:20px;margin-top:12px}
+  .ni-dashboard .ni-metric-note{font-size:10px;line-height:1.35}
+  .ni-dashboard .ni-charts{grid-template-columns:1fr;gap:10px;margin:14px 0 20px}
+  .ni-dashboard .ni-chart-card{padding:13px}
+  .ni-dashboard .ni-chart-card h4{font-size:14px}
+  .ni-dashboard .ni-chart-row{grid-template-columns:29px minmax(20px,1fr) auto;gap:7px;font-size:10px}
+  .ni-dashboard .ni-chart-row strong{font-size:10px}
+  .ni-dashboard .ni-chart-description{font-size:10px;margin-bottom:13px}
+  .ni-dashboard .table-wrap{margin-top:10px}
+  .ni-dashboard table{min-width:1050px;font-size:11px}
+  .ni-dashboard th,.ni-dashboard td{padding:10px 8px}
+  .ni-dashboard td select{min-width:125px}
+  .ni-trip-card{padding:13px;border-radius:11px}
+  .ni-trip-card-top{align-items:flex-start;flex-direction:column}
+  .ni-trip-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ni-trip-stat{padding:10px}
+  .ni-trip-stat strong{font-size:16px}
+  .ni-trip-actions{display:grid;grid-template-columns:1fr;gap:8px}
+  .ni-trip-btn,.ni-trip-actions button{width:100%;min-height:46px}
+  .ni-trip-map{min-height:190px}
+  .ni-public-trip{width:94%;padding:12px}
+}
+
+/* Celulares estreitos */
+@media(max-width:380px){
+  .ni-dashboard .ni-metrics{grid-template-columns:1fr}
+  .ni-dashboard .ni-metric{min-height:0}
+  .ni-dashboard .ni-metric-value{font-size:22px}
+  .ni-trip-stats{grid-template-columns:1fr 1fr}
+  .ni-admin-app header .wrap{gap:7px!important}
+  .ni-admin-app header .brand{font-size:13px!important}
+  .ni-admin-app header .btn{padding:9px 8px;font-size:10px!important}
+}
