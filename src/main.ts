@@ -1,6 +1,6 @@
-
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import './style.css';
+import { initTripTracking } from './trip-tracking';
 
 const env = import.meta.env as Record<string,string>;
 const supabaseUrl = env.VITE_SUPABASE_URL || '';
@@ -1108,6 +1108,8 @@ async function renderAdmin(){
     </div>
   `;
 
+  initTripTracking(supabase, app);
+
   box.querySelector('#logout')!.addEventListener('click',async()=>{
     await supabase!.auth.signOut();
     renderAdmin();
@@ -1118,62 +1120,6 @@ async function renderAdmin(){
   });
 
   // Emitir ou reimprimir recibo. Um recibo já existente nunca é duplicado.
-  box.querySelectorAll<HTMLButtonElement>('[data-receipt]').forEach(btn=>
-    btn.addEventListener('click',async()=>{
-      const id = btn.dataset.receipt!;
-      const reserva = reservas.find((b:any)=>b.id === id);
-      const f = box.querySelector<HTMLElement>('#admin-feedback')!;
-
-      if(!reserva || reserva.status !== 'completed') return;
-
-      if(!reserva.fare_amount || Number(reserva.fare_amount) <= 0){
-        f.textContent = 'Informe e salve um valor válido para esta viagem antes de emitir o recibo.';
-        f.className = 'feedback error';
-        return;
-      }
-
-      // Abre a janela imediatamente para evitar bloqueio de pop-ups.
-      const win = window.open('about:blank','_blank');
-
-      if(!win){
-        f.textContent = 'Permita pop-ups no navegador para abrir o recibo.';
-        f.className = 'feedback error';
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Consultando...';
-
-      const {data:existing,error} = await supabase!.from('booking_receipts')
-        .select('*')
-        .eq('booking_id',id)
-        .maybeSingle();
-
-      btn.disabled = false;
-      btn.textContent = existing ? 'Reimprimir recibo' : 'Gerar recibo';
-
-      if(error){
-        win.close();
-        f.textContent = 'Não foi possível consultar o histórico de recibos.';
-        f.className = 'feedback error';
-        return;
-      }
-
-      if(existing){
-        win.document.open();
-        win.document.write(receiptHtml(existing as Receipt));
-        win.document.close();
-
-        f.textContent = `Recibo ${receiptNumber(existing as Receipt)} aberto para impressão ou salvamento em PDF.`;
-        f.className = 'feedback success';
-        return;
-      }
-
-      // Ainda não existe recibo: fecha a janela temporária e abre o formulário.
-      win.close();
-      showReceiptModal(box,reserva);
-    })
-  );
   box.querySelectorAll<HTMLButtonElement>('[data-receipt]').forEach(btn=>
     btn.addEventListener('click',async()=>{
       const id = btn.dataset.receipt!;
